@@ -1,0 +1,115 @@
+export interface Commission {
+  id: number
+  slug: string
+  name: string
+  short_name: string
+  description: string
+  color: string
+  icon: string
+  leader_name: string
+  leader_role: string
+  leader_avatar?: string
+  members_count: number
+  active_projects_count: number
+  created_at?: string
+}
+
+export interface CommissionPost {
+  id: number
+  commission_slug: string
+  author_name: string
+  author_role: string
+  content: string
+  tags: string[]
+  likes_count: number
+  created_at: string
+}
+
+export interface Course {
+  id: number
+  commission_slug: string
+  title: string
+  description: string
+  image: string
+  price: number
+  instructor: string
+  duration: string
+  schedule: string
+  modality: string
+  category: string
+  created_at?: string
+}
+
+export type VideoSource = 'youtube' | 'vimeo' | 'drive' | 'upload' | 'external'
+
+export interface RecordedClass {
+  id: number
+  commission_slug: string
+  course_id: number
+  title: string
+  description: string
+  module_name: string
+  class_number: number
+  video_url: string
+  video_source: VideoSource
+  thumbnail_url?: string
+  duration: string
+  instructor: string
+  resources_url?: string
+  recorded_date: string
+  is_published: boolean
+  views_count: number
+  created_at?: string
+}
+
+export interface Project {
+  id: number
+  title: string
+  description: string
+  commission_slug: string
+  stage: 'Ideación' | 'Desarrollo' | 'Pruebas' | 'Completado'
+  progress_pct: number
+  image_url: string
+  leader: string
+  tags: string[]
+  created_at?: string
+}
+
+export interface ScientificPaper {
+  id: number
+  title: string
+  abstract: string
+  authors: string
+  commission_slug: string
+  category: string
+  published_date: string
+  doi?: string
+  pdf_url?: string
+  downloads_count: number
+  created_at?: string
+}
+
+export interface Enrollment {
+  id: number
+  course_id: number
+  student_name: string
+  student_email: string
+  student_phone: string
+  status: 'pending' | 'confirmed' | 'paid'
+  created_at: string
+}
+
+export interface NewsletterSubscriber {
+  id: number
+  email: string
+  full_name: string
+  interest_area: string
+  created_at: string
+}
+
+export interface AdminUser {
+  email: string
+  name: string
+  role: 'superadmin' | 'coordinator'
+  commission_slug?: string | null
+}

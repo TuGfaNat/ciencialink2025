@@ -1,61 +1,91 @@
-import { Box, Container, Heading, Input, InputGroup, InputLeftElement, SimpleGrid, Select, Stack, Text } from '@chakra-ui/react'
-import { Search } from 'lucide-react'
+import { Box, Button, Container, Flex, Heading, Input, InputGroup, InputLeftElement, SimpleGrid, Select, Stack, Text } from '@chakra-ui/react'
+import { Search, PlayCircle } from 'lucide-react'
+import { Link as RouterLink } from 'react-router-dom'
 import { CourseCard } from '../components/CourseCard'
 import { useEffect, useState } from 'react'
 import { CourseService, Course } from '../services/courseService'
+import { CommissionService, Commission } from '../services/commissionService'
 
 const Courses = () => {
   const [courses, setCourses] = useState<Course[]>([])
+  const [commissions, setCommissions] = useState<Commission[]>([])
   const [filteredCourses, setFilteredCourses] = useState<Course[]>([])
   const [searchTerm, setSearchTerm] = useState('')
-  const [categoryFilter, setCategoryFilter] = useState('')
+  const [commissionFilter, setCommissionFilter] = useState('')
 
   useEffect(() => {
-    const loadCourses = async () => {
-      const data = await CourseService.getAll()
-      setCourses(data)
-      setFilteredCourses(data)
+    const loadData = async () => {
+      const [coursesData, commData] = await Promise.all([
+        CourseService.getAll(),
+        CommissionService.getAll(),
+      ])
+      setCourses(coursesData)
+      setFilteredCourses(coursesData)
+      setCommissions(commData)
     }
-    loadCourses()
+    loadData()
   }, [])
 
   useEffect(() => {
-    const results = courses.filter(course => {
-      const matchesSearch = course.title.toLowerCase().includes(searchTerm.toLowerCase())
-      const matchesCategory = categoryFilter ? course.category === categoryFilter : true
-      return matchesSearch && matchesCategory
+    const results = courses.filter((course) => {
+      const matchesSearch =
+        course.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        course.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        course.instructor.toLowerCase().includes(searchTerm.toLowerCase())
+      const matchesCommission = commissionFilter ? course.commission_slug === commissionFilter : true
+      return matchesSearch && matchesCommission
     })
     setFilteredCourses(results)
-  }, [searchTerm, categoryFilter, courses])
+  }, [searchTerm, commissionFilter, courses])
+
+  const getCommissionName = (slug: string) =>
+    commissions.find((c) => c.slug === slug)?.short_name || slug
 
   return (
     <Box pt={10}>
       <Container maxW="container.xl">
-        <Heading mb={8} color="brand.800">Catálogo de Cursos</Heading>
-        
+        <Flex justify="space-between" align={{ base: 'flex-start', md: 'center' }} direction={{ base: 'column', md: 'row' }} gap={4} mb={8}>
+          <Box>
+            <Heading color="brand.800">Catálogo de Cursos por Comisión</Heading>
+            <Text color="gray.600" mt={1}>
+              Formación técnica oficial con acceso a sesiones grabadas y material práctico.
+            </Text>
+          </Box>
+          <Button
+            as={RouterLink}
+            to={commissionFilter ? `/clases?comision=${commissionFilter}` : '/clases'}
+            colorScheme="brand"
+            leftIcon={<PlayCircle size={18} />}
+          >
+            Ver Clases Grabadas
+          </Button>
+        </Flex>
+
         {/* Filters */}
-        <Stack direction={{ base: 'column', md: 'row' }} spacing={4} mb={12}>
+        <Stack direction={{ base: 'column', md: 'row' }} spacing={4} mb={10}>
           <InputGroup maxW={{ base: 'full', md: '400px' }}>
             <InputLeftElement pointerEvents="none">
-              <Search color="gray.300" />
+              <Search size={18} color="gray" />
             </InputLeftElement>
-            <Input 
-              placeholder="Buscar cursos..." 
+            <Input
+              placeholder="Buscar cursos o docentes..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               bg="white"
             />
           </InputGroup>
-          <Select 
-            placeholder="Categoría" 
-            maxW={{ base: 'full', md: '200px' }}
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
+          <Select
+            placeholder="Todas las Comisiones"
+            maxW={{ base: 'full', md: '280px' }}
+            value={commissionFilter}
+            onChange={(e) => setCommissionFilter(e.target.value)}
             bg="white"
           >
-            <option value="programacion">Programación</option>
-            <option value="robotica">Robótica</option>
-            <option value="diseno">Diseño 3D</option>
+            {commissions.map((comm) => (
+              <option key={comm.slug} value={comm.slug}>
+                {comm.short_name}
+              </option>
+            ))}
           </Select>
         </Stack>
 
@@ -69,11 +99,11 @@ const Courses = () => {
               description={course.description}
               image={course.image}
               price={`${course.price} Bs`}
-              badges={[course.modality, course.duration]}
+              badges={[getCommissionName(course.commission_slug), course.modality, course.duration]}
             />
           ))}
           {filteredCourses.length === 0 && (
-            <Text color="gray.500" fontSize="lg">No se encontraron cursos.</Text>
+            <Text color="gray.500" fontSize="lg">No se encontraron cursos para este filtro.</Text>
           )}
         </SimpleGrid>
       </Container>

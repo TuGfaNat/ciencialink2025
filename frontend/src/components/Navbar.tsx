@@ -11,7 +11,7 @@ import {
   VStack,
 } from '@chakra-ui/react'
 import { Link as RouterLink, useLocation } from 'react-router-dom'
-import { Menu, X } from 'lucide-react'
+import { Menu, X, Shield } from 'lucide-react'
 import Logo from './Logo'
 
 const Navbar = () => {
@@ -22,6 +22,7 @@ const Navbar = () => {
     { label: 'Inicio', path: '/' },
     { label: '8 Comisiones', path: '/comisiones' },
     { label: 'Cursos & Hub', path: '/cursos' },
+    { label: 'Clases Grabadas', path: '/clases' },
     { label: 'Repositorio', path: '/repositorio' },
     { label: 'Proyectos', path: '/proyectos' },
     { label: 'Nosotros', path: '/nosotros' },
@@ -80,6 +81,19 @@ const Navbar = () => {
 
             <Button
               as={RouterLink}
+              to="/admin"
+              size="sm"
+              variant="outline"
+              borderColor="#132F42"
+              color="#132F42"
+              leftIcon={<Shield size={14} />}
+              _hover={{ bg: '#132F42', color: 'white' }}
+            >
+              Admin
+            </Button>
+
+            <Button
+              as={RouterLink}
               to="/cursos"
               size="sm"
               bg="#00529C"
@@ -123,6 +137,19 @@ const Navbar = () => {
                   {link.label}
                 </ChakraLink>
               ))}
+              <Button
+                as={RouterLink}
+                to="/admin"
+                variant="outline"
+                borderColor="#132F42"
+                color="#132F42"
+                size="md"
+                w="full"
+                leftIcon={<Shield size={16} />}
+                onClick={onToggle}
+              >
+                Panel de Administración
+              </Button>
               <Button
                 as={RouterLink}
                 to="/cursos"

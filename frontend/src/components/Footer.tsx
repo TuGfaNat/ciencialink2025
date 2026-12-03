@@ -62,6 +62,9 @@ const Footer = () => {
             <Link as={RouterLink} to="/cursos" color="gray.300" _hover={{ color: 'white' }}>
               Hub de Aprendizaje (Cursos)
             </Link>
+            <Link as={RouterLink} to="/clases" color="gray.300" _hover={{ color: 'white' }}>
+              Videoteca de Clases Grabadas
+            </Link>
             <Link as={RouterLink} to="/repositorio" color="gray.300" _hover={{ color: 'white' }}>
               Repositorio Científico & Papers
             </Link>
@@ -70,6 +73,9 @@ const Footer = () => {
             </Link>
             <Link as={RouterLink} to="/eventos" color="gray.300" _hover={{ color: 'white' }}>
               Torneo LINKUP & Eventos
+            </Link>
+            <Link as={RouterLink} to="/admin" color="#60A1E8" fontWeight="600" _hover={{ color: 'white' }}>
+              Panel de Administración
             </Link>
           </Stack>
 

@@ -1,7 +1,8 @@
-import { supabase } from '../config/supabase'
+import { API_BASE_URL } from '../config/api'
 
 export interface Course {
   id: number
+  commission_slug: string
   title: string
   description: string
   image: string
@@ -12,6 +13,7 @@ export interface Course {
   modality: string
   category: string
   badges?: string[]
+  created_at?: string
 }
 
 export interface EnrollmentData {
@@ -22,28 +24,47 @@ export interface EnrollmentData {
 }
 
 export const CourseService = {
-  getAll: async (): Promise<Course[]> => {
-    if (import.meta.env.VITE_SUPABASE_URL) {
-      const { data, error } = await supabase.from('courses').select('*')
-      if (!error && data) return data
+  getAll: async (commissionSlug?: string): Promise<Course[]> => {
+    try {
+      const qs = commissionSlug ? `?commission=${encodeURIComponent(commissionSlug)}` : ''
+      const res = await fetch(`${API_BASE_URL}/api/courses${qs}`)
+      if (res.ok) {
+        const json = await res.json()
+        if (Array.isArray(json.data)) return json.data
+      }
+      return []
+    } catch {
+      return []
     }
-    return []
+  },
+
+  getByCommission: async (commissionSlug: string): Promise<Course[]> => {
+    return CourseService.getAll(commissionSlug)
   },
 
   getById: async (id: number): Promise<Course | null> => {
-    if (import.meta.env.VITE_SUPABASE_URL) {
-      const { data, error } = await supabase.from('courses').select('*').eq('id', id).single()
-      if (!error && data) return data
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/courses/${id}`)
+      if (res.ok) {
+        const json = await res.json()
+        return json.data || null
+      }
+      return null
+    } catch {
+      return null
     }
-    return null
   },
 
   enroll: async (data: EnrollmentData) => {
-    if (import.meta.env.VITE_SUPABASE_URL) {
-      const { error } = await supabase.from('enrollments').insert([data])
-      if (error) throw error
-      return true
+    const res = await fetch(`${API_BASE_URL}/api/enrollments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error || 'No se pudo completar la inscripción')
     }
     return true
-  }
+  },
 }

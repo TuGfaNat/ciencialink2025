@@ -12,24 +12,30 @@ import BlogPost from './pages/BlogPost'
 import Commissions from './pages/Commissions'
 import ScientificRepository from './pages/ScientificRepository'
 import ProjectsPortfolio from './pages/ProjectsPortfolio'
+import RecordedClasses from './pages/RecordedClasses'
+import AdminDashboard from './pages/admin/AdminDashboard'
 
 const router = createBrowserRouter(
   createRoutesFromElements(
-    <Route path="/" element={<MainLayout />}>
-      <Route index element={<Home />} />
-      <Route path="comisiones" element={<Commissions />} />
-      <Route path="repositorio" element={<ScientificRepository />} />
-      <Route path="proyectos" element={<ProjectsPortfolio />} />
-      <Route path="cursos" element={<Courses />} />
-      <Route path="cursos/:id" element={<CourseDetails />} />
-      <Route path="kits" element={<Kits />} />
-      <Route path="blog" element={<Blog />} />
-      <Route path="blog/:id" element={<BlogPost />} />
-      <Route path="nosotros" element={<About />} />
-      <Route path="contacto" element={<Contact />} />
-      <Route path="registro" element={<Contact />} />
-      <Route path="eventos" element={<Events />} />
-    </Route>
+    <>
+      <Route path="/admin" element={<AdminDashboard />} />
+      <Route path="/" element={<MainLayout />}>
+        <Route index element={<Home />} />
+        <Route path="comisiones" element={<Commissions />} />
+        <Route path="clases" element={<RecordedClasses />} />
+        <Route path="repositorio" element={<ScientificRepository />} />
+        <Route path="proyectos" element={<ProjectsPortfolio />} />
+        <Route path="cursos" element={<Courses />} />
+        <Route path="cursos/:id" element={<CourseDetails />} />
+        <Route path="kits" element={<Kits />} />
+        <Route path="blog" element={<Blog />} />
+        <Route path="blog/:id" element={<BlogPost />} />
+        <Route path="nosotros" element={<About />} />
+        <Route path="contacto" element={<Contact />} />
+        <Route path="registro" element={<Contact />} />
+        <Route path="eventos" element={<Events />} />
+      </Route>
+    </>
   )
 )
 

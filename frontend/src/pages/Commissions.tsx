@@ -35,10 +35,15 @@ import {
   Send,
   FileText,
   Sparkles,
+  PlayCircle,
+  BookOpen,
 } from 'lucide-react'
+import { Link as RouterLink } from 'react-router-dom'
 import { CommissionService, Commission, CommissionPost } from '../services/commissionService'
 import { ProjectService, Project } from '../services/projectService'
 import { ScientificPaperService, ScientificPaper } from '../services/scientificPaperService'
+import { CourseService, Course } from '../services/courseService'
+import { RecordedClassService, RecordedClass } from '../services/recordedClassService'
 
 const ICON_MAP: Record<string, any> = {
   Bot,
@@ -57,6 +62,8 @@ export const Commissions = () => {
   const [wallPosts, setWallPosts] = useState<CommissionPost[]>([])
   const [projects, setProjects] = useState<Project[]>([])
   const [papers, setPapers] = useState<ScientificPaper[]>([])
+  const [courses, setCourses] = useState<Course[]>([])
+  const [recordedClasses, setRecordedClasses] = useState<RecordedClass[]>([])
   const [newPostContent, setNewPostContent] = useState('')
   const [authorName, setAuthorName] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -76,14 +83,18 @@ export const Commissions = () => {
   useEffect(() => {
     if (!activeSlug) return
     const loadDetails = async () => {
-      const [postsData, projectsData, papersData] = await Promise.all([
+      const [postsData, projectsData, papersData, coursesData, classesData] = await Promise.all([
         CommissionService.getWallPosts(activeSlug),
         ProjectService.getByCommission(activeSlug),
         ScientificPaperService.getByCommission(activeSlug),
+        CourseService.getByCommission(activeSlug),
+        RecordedClassService.getAll({ commissionSlug: activeSlug }),
       ])
       setWallPosts(postsData)
       setProjects(projectsData)
       setPapers(papersData)
+      setCourses(coursesData)
+      setRecordedClasses(classesData)
     }
     loadDetails()
   }, [activeSlug])
@@ -297,8 +308,116 @@ export const Commissions = () => {
 
             {/* Cuadrícula de 2 Columnas: Proyectos / Papers y Muro Interactivo */}
             <SimpleGrid columns={{ base: 1, lg: 12 }} spacing={8}>
-              {/* Columna Izquierda: Proyectos y Papers (7 columnas) */}
+              {/* Columna Izquierda: Cursos & Clases Grabadas, Proyectos y Papers (7 columnas) */}
               <Box gridColumn={{ lg: 'span 7' }}>
+                {/* Cursos y Clases Grabadas de la Comisión */}
+                <Box mb={8}>
+                  <Flex align="center" justify="space-between" mb={4} flexWrap="wrap" gap={2}>
+                    <Heading size="md" color="#132F42" display="flex" alignItems="center" gap={2}>
+                      <PlayCircle size={20} color={activeCommission.color} />
+                      Cursos y Clases Grabadas
+                    </Heading>
+                    <HStack spacing={2}>
+                      <Badge colorScheme="purple">{recordedClasses.length} clases</Badge>
+                      <Button
+                        as={RouterLink}
+                        to={`/clases?comision=${activeCommission.slug}`}
+                        size="xs"
+                        bg={activeCommission.color}
+                        color="white"
+                        _hover={{ opacity: 0.9 }}
+                      >
+                        Abrir Videoteca
+                      </Button>
+                    </HStack>
+                  </Flex>
+
+                  {courses.length === 0 ? (
+                    <Card p={6} textAlign="center" bg="white">
+                      <Text color="gray.500" fontSize="sm">
+                        Aún no se han publicado cursos para esta comisión. Puedes crearlos desde el Panel Admin.
+                      </Text>
+                    </Card>
+                  ) : (
+                    <VStack spacing={4} align="stretch">
+                      {courses.map((course) => {
+                        const courseClasses = recordedClasses.filter((rc) => rc.course_id === course.id)
+                        return (
+                          <Card key={course.id} bg="white" shadow="sm" borderRadius="xl" overflow="hidden">
+                            <CardBody p={5}>
+                              <Flex justify="space-between" align="flex-start" gap={3} mb={2} flexWrap="wrap">
+                                <Box flex={1}>
+                                  <HStack spacing={2} mb={1}>
+                                    <Badge colorScheme="blue" fontSize="2xs">{course.modality}</Badge>
+                                    <Badge colorScheme="gray" fontSize="2xs">{course.duration}</Badge>
+                                    <Badge colorScheme="purple" fontSize="2xs">
+                                      {courseClasses.length} {courseClasses.length === 1 ? 'clase grabada' : 'clases grabadas'}
+                                    </Badge>
+                                  </HStack>
+                                  <Heading size="sm" color="#132F42">{course.title}</Heading>
+                                </Box>
+                                <HStack spacing={2}>
+                                  <Button
+                                    as={RouterLink}
+                                    to={`/cursos/${course.id}`}
+                                    size="xs"
+                                    variant="outline"
+                                    colorScheme="blue"
+                                    leftIcon={<BookOpen size={13} />}
+                                  >
+                                    Detalles
+                                  </Button>
+                                  <Button
+                                    as={RouterLink}
+                                    to={`/clases?comision=${activeCommission.slug}&curso=${course.id}`}
+                                    size="xs"
+                                    bg={activeCommission.color}
+                                    color="white"
+                                    leftIcon={<PlayCircle size={13} />}
+                                    _hover={{ opacity: 0.9 }}
+                                  >
+                                    Ver Clases
+                                  </Button>
+                                </HStack>
+                              </Flex>
+                              <Text fontSize="xs" color="gray.600" mb={courseClasses.length > 0 ? 3 : 0}>
+                                {course.description}
+                              </Text>
+                              {courseClasses.length > 0 && (
+                                <VStack align="stretch" spacing={1.5} pt={2} borderTop="1px solid" borderColor="gray.100">
+                                  {courseClasses.slice(0, 3).map((rc) => (
+                                    <Flex
+                                      key={rc.id}
+                                      as={RouterLink}
+                                      to={`/clases?comision=${activeCommission.slug}&curso=${course.id}`}
+                                      justify="space-between"
+                                      align="center"
+                                      p={2}
+                                      bg="gray.50"
+                                      borderRadius="md"
+                                      _hover={{ bg: '#EBF4FC' }}
+                                    >
+                                      <HStack spacing={2} minW={0}>
+                                        <PlayCircle size={14} color={activeCommission.color} />
+                                        <Text fontSize="xs" fontWeight="600" color="#132F42" noOfLines={1}>
+                                          #{rc.class_number} · {rc.title}
+                                        </Text>
+                                      </HStack>
+                                      <Text fontSize="2xs" color="gray.500" flexShrink={0} ml={2}>
+                                        {rc.duration}
+                                      </Text>
+                                    </Flex>
+                                  ))}
+                                </VStack>
+                              )}
+                            </CardBody>
+                          </Card>
+                        )
+                      })}
+                    </VStack>
+                  )}
+                </Box>
+
                 {/* Proyectos de la Comisión */}
                 <Box mb={8}>
                   <Flex align="center" justify="space-between" mb={4}>

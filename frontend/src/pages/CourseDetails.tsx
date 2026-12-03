@@ -1,12 +1,16 @@
-import { Box, Button, Container, Flex, Heading, Image, List, ListIcon, ListItem, SimpleGrid, Stack, Text, VStack, Badge, Spinner, Center, Modal, ModalOverlay, ModalContent, ModalHeader, ModalFooter, ModalBody, ModalCloseButton, useDisclosure, FormControl, FormLabel, Input, useToast, Select, HStack } from '@chakra-ui/react'
-import { CheckCircle, Clock, Calendar, Video } from 'lucide-react'
-import { useParams } from 'react-router-dom'
+import { Box, Button, Container, Flex, Heading, Image, List, ListIcon, ListItem, SimpleGrid, Stack, Text, VStack, Badge, Spinner, Center, Modal, ModalOverlay, ModalContent, ModalHeader, ModalFooter, ModalBody, ModalCloseButton, useDisclosure, FormControl, FormLabel, Input, useToast, Select, HStack, Card, CardBody } from '@chakra-ui/react'
+import { CheckCircle, Clock, Calendar, Video, PlayCircle, ExternalLink } from 'lucide-react'
+import { Link as RouterLink, useParams } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { CourseService, Course } from '../services/courseService'
+import { RecordedClass, RecordedClassService } from '../services/recordedClassService'
+import VideoPlayer from '../components/VideoPlayer'
 
 const CourseDetails = () => {
   const { id } = useParams()
   const [course, setCourse] = useState<Course | null>(null)
+  const [recordedClasses, setRecordedClasses] = useState<RecordedClass[]>([])
+  const [previewClass, setPreviewClass] = useState<RecordedClass | null>(null)
   const [loading, setLoading] = useState(true)
   const { isOpen, onOpen, onClose } = useDisclosure()
   const toast = useToast()
@@ -23,8 +27,13 @@ const CourseDetails = () => {
   useEffect(() => {
     const loadCourse = async () => {
       if (id) {
-        const data = await CourseService.getById(parseInt(id))
+        const courseId = parseInt(id, 10)
+        const [data, classesData] = await Promise.all([
+          CourseService.getById(courseId),
+          RecordedClassService.getAll({ courseId }),
+        ])
         setCourse(data)
+        setRecordedClasses(classesData)
       }
       setLoading(false)
     }
@@ -110,10 +119,82 @@ const CourseDetails = () => {
             </SimpleGrid>
 
             <Heading size="lg" mb={6}>Instructor</Heading>
-            <Box p={6} bg="gray.50" borderRadius="lg">
+            <Box p={6} bg="gray.50" borderRadius="lg" mb={10}>
               <Text fontWeight="bold" fontSize="lg" mb={2}>{course.instructor}</Text>
               <Text color="gray.600">Experto en el área con años de experiencia enseñando a jóvenes y adultos.</Text>
             </Box>
+
+            {/* Clases Grabadas del Curso */}
+            <Flex justify="space-between" align="center" mb={4} flexWrap="wrap" gap={3}>
+              <Heading size="lg" display="flex" alignItems="center" gap={2}>
+                <PlayCircle size={24} color="#00529C" />
+                Clases Grabadas ({recordedClasses.length})
+              </Heading>
+              <Button
+                as={RouterLink}
+                to={`/clases?comision=${course.commission_slug}&curso=${course.id}`}
+                size="sm"
+                variant="outline"
+                colorScheme="blue"
+                rightIcon={<ExternalLink size={14} />}
+              >
+                Abrir en Videoteca
+              </Button>
+            </Flex>
+
+            {previewClass && (
+              <Box mb={6} bg="white" p={4} borderRadius="xl" boxShadow="md">
+                <VideoPlayer videoUrl={previewClass.video_url} title={previewClass.title} poster={previewClass.thumbnail_url} />
+                <Flex justify="space-between" align="center" mt={3}>
+                  <Box>
+                    <Badge colorScheme="blue" mb={1}>{previewClass.module_name} · Clase #{previewClass.class_number}</Badge>
+                    <Text fontWeight="700" color="#132F42">{previewClass.title}</Text>
+                  </Box>
+                  <Button size="xs" variant="ghost" onClick={() => setPreviewClass(null)}>Cerrar reproductor</Button>
+                </Flex>
+              </Box>
+            )}
+
+            {recordedClasses.length === 0 ? (
+              <Box p={6} bg="white" borderRadius="xl" border="1px solid" borderColor="gray.200">
+                <Text color="gray.500" fontSize="sm">
+                  Aún no hay sesiones grabadas publicadas para este curso.
+                </Text>
+              </Box>
+            ) : (
+              <VStack spacing={3} align="stretch">
+                {recordedClasses.map((rc) => (
+                  <Card key={rc.id} bg="white" shadow="sm" borderRadius="xl" _hover={{ shadow: 'md' }}>
+                    <CardBody p={4}>
+                      <Flex justify="space-between" align="center" gap={4} flexWrap="wrap">
+                        <Box flex={1}>
+                          <HStack spacing={2} mb={1}>
+                            <Badge colorScheme="blue" fontSize="2xs">{rc.module_name}</Badge>
+                            <Badge colorScheme="gray" fontSize="2xs">Clase #{rc.class_number}</Badge>
+                            <Text fontSize="xs" color="gray.500">{rc.duration}</Text>
+                          </HStack>
+                          <Text fontWeight="700" color="#132F42" fontSize="sm">{rc.title}</Text>
+                          {rc.description && (
+                            <Text fontSize="xs" color="gray.600" mt={1} noOfLines={2}>{rc.description}</Text>
+                          )}
+                        </Box>
+                        <Button
+                          size="sm"
+                          colorScheme="brand"
+                          leftIcon={<PlayCircle size={15} />}
+                          onClick={() => {
+                            setPreviewClass(rc)
+                            RecordedClassService.registerView(rc.id)
+                          }}
+                        >
+                          Reproducir
+                        </Button>
+                      </Flex>
+                    </CardBody>
+                  </Card>
+                ))}
+              </VStack>
+            )}
           </Box>
 
           {/* Sidebar */}
