@@ -44,19 +44,19 @@ const Navbar = () => {
       zIndex={100}
       boxShadow="0 2px 10px rgba(19, 47, 66, 0.05)"
     >
-      <Container maxW="container.xl">
-        <Flex h="72px" alignItems="center" justifyContent="space-between">
+      <Container maxW="container.xl" px={{ base: 4, md: 6 }}>
+        <Flex h={{ base: '64px', md: '72px' }} alignItems="center" justifyContent="space-between" gap={2}>
           {/* Logo Oficial CienciaLink Bolivia */}
-          <ChakraLink as={RouterLink} to="/" _hover={{ textDecoration: 'none' }}>
+          <ChakraLink as={RouterLink} to="/" _hover={{ textDecoration: 'none' }} flexShrink={0}>
             <Logo size="md" variant="horizontal" colorMode="dark" />
           </ChakraLink>
 
           {/* Desktop Menu */}
           <Stack
             direction="row"
-            spacing={6}
+            spacing={{ lg: 3, xl: 5 }}
             alignItems="center"
-            display={{ base: 'none', lg: 'flex' }}
+            display={{ base: 'none', xl: 'flex' }}
           >
             {navLinks.map((link) => (
               <ChakraLink
@@ -65,6 +65,7 @@ const Navbar = () => {
                 to={link.path}
                 fontWeight="600"
                 fontSize="sm"
+                whiteSpace="nowrap"
                 color={isActive(link.path) ? '#00529C' : '#132F42'}
                 borderBottom={isActive(link.path) ? '2px solid #00529C' : '2px solid transparent'}
                 pb={1}
@@ -87,6 +88,7 @@ const Navbar = () => {
               borderColor="#132F42"
               color="#132F42"
               leftIcon={<Shield size={14} />}
+              flexShrink={0}
               _hover={{ bg: '#132F42', color: 'white' }}
             >
               Admin
@@ -98,27 +100,29 @@ const Navbar = () => {
               size="sm"
               bg="#00529C"
               color="white"
-              px={5}
+              px={4}
+              flexShrink={0}
               _hover={{ bg: '#004380' }}
             >
               Inscripciones
             </Button>
           </Stack>
 
-          {/* Mobile Menu Button */}
+          {/* Mobile & Tablet Menu Button */}
           <IconButton
-            display={{ base: 'flex', lg: 'none' }}
+            display={{ base: 'flex', xl: 'none' }}
             onClick={onToggle}
             icon={isOpen ? <X size={24} /> : <Menu size={24} />}
             variant="ghost"
             color="#132F42"
+            flexShrink={0}
             aria-label="Abrir menú"
           />
         </Flex>
 
-        {/* Mobile Menu Collapse */}
+        {/* Mobile & Tablet Menu Collapse */}
         <Collapse in={isOpen} animateOpacity>
-          <Box pb={6} display={{ lg: 'none' }} borderTop="1px solid" borderColor="gray.100" pt={4}>
+          <Box pb={6} display={{ xl: 'none' }} borderTop="1px solid" borderColor="gray.100" pt={4}>
             <VStack spacing={3} align="stretch">
               {navLinks.map((link) => (
                 <ChakraLink

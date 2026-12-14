@@ -66,6 +66,11 @@ export interface Project {
   id: number
   title: string
   description: string
+  full_description?: string
+  objectives?: string[]
+  team_members?: string
+  repository_url?: string
+  demo_url?: string
   commission_slug: string
   stage: 'Ideación' | 'Desarrollo' | 'Pruebas' | 'Completado'
   progress_pct: number
@@ -113,6 +118,8 @@ export interface Milestone {
   date_str: string
   title: string
   description: string
+  content?: string
+  author?: string
   category: 'Evento' | 'Convenio' | 'Logro' | 'Expansión'
   impact_metric?: string
   image_url?: string

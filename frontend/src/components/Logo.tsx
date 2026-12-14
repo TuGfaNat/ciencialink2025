@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useId } from 'react'
 import { Box, Flex, Text } from '@chakra-ui/react'
 
 interface LogoProps {
@@ -12,6 +12,8 @@ export const Logo: React.FC<LogoProps> = ({
   variant = 'horizontal',
   colorMode = 'dark'
 }) => {
+  const gradientId = useId()
+
   const iconDimensions = {
     sm: 32,
     md: 42,
@@ -46,12 +48,12 @@ export const Logo: React.FC<LogoProps> = ({
       <Box w={`${iconDimensions}px`} h={`${iconDimensions}px`} flexShrink={0}>
         <svg viewBox="0 0 200 200" fill="none" width="100%" height="100%">
           <defs>
-            <radialGradient id="clGradient" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="#00529C" />
-              <stop offset="100%" stop-color="#132F42" />
+            <radialGradient id={gradientId} cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#00529C" />
+              <stop offset="100%" stopColor="#132F42" />
             </radialGradient>
           </defs>
-          <circle cx="100" cy="100" r="95" fill="url(#clGradient)" stroke="#00529C" strokeWidth="2" />
+          <circle cx="100" cy="100" r="95" fill={`url(#${gradientId})`} stroke="#00529C" strokeWidth="2" />
           <ellipse cx="100" cy="100" rx="72" ry="26" stroke="#FFFFFF" strokeWidth="5" fill="none" transform="rotate(0 100 100)" />
           <ellipse cx="100" cy="100" rx="72" ry="26" stroke="#FFFFFF" strokeWidth="5" fill="none" transform="rotate(60 100 100)" />
           <ellipse cx="100" cy="100" rx="72" ry="26" stroke="#FFFFFF" strokeWidth="5" fill="none" transform="rotate(120 100 100)" />

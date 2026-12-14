@@ -477,7 +477,7 @@ export const RecordedClassesManager = ({
       </Box>
 
       {/* Modal de Previsualización Rápida */}
-      <Modal isOpen={Boolean(previewClass)} onClose={() => setPreviewClass(null)} size="3xl">
+      <Modal isOpen={Boolean(previewClass)} onClose={() => setPreviewClass(null)} size="3xl" isCentered scrollBehavior="inside">
         <ModalOverlay />
         <ModalContent>
           <ModalHeader>{previewClass?.title}</ModalHeader>
@@ -495,7 +495,7 @@ export const RecordedClassesManager = ({
       </Modal>
 
       {/* Modal Crear / Editar Clase Grabada */}
-      <Modal isOpen={isOpen} onClose={onClose} size="3xl" scrollBehavior="inside">
+      <Modal isOpen={isOpen} onClose={onClose} size="3xl" isCentered scrollBehavior="inside">
         <ModalOverlay />
         <ModalContent>
           <ModalHeader color="#132F42">

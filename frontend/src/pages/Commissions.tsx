@@ -157,12 +157,12 @@ export const Commissions = () => {
   return (
     <Box pb={20}>
       {/* Header institucional */}
-      <Box bg="#132F42" color="white" py={{ base: 12, md: 16 }} px={4} textAlign="center">
-        <Container maxW="container.lg">
+      <Box bg="#132F42" color="white" py={{ base: 10, md: 16 }} textAlign="center">
+        <Container maxW="container.lg" px={{ base: 4, md: 6 }}>
           <Badge bg="#F80034" color="white" px={3} py={1} borderRadius="full" mb={4} textTransform="uppercase">
             Estructura Oficial 2026
           </Badge>
-          <Heading as="h1" size="2xl" mb={4} fontWeight="800">
+          <Heading as="h1" size={{ base: 'xl', md: '2xl' }} mb={4} fontWeight="800">
             Las 8 Comisiones Tecnológicas
           </Heading>
           <Text fontSize={{ base: 'md', md: 'lg' }} color="gray.300" maxW="2xl" mx="auto">
@@ -222,20 +222,21 @@ export const Commissions = () => {
                   align={{ base: 'flex-start', md: 'center' }}
                   gap={6}
                 >
-                  <HStack spacing={4} align="center">
+                  <HStack spacing={4} align="center" minW={0}>
                     <Flex
-                      w={16}
-                      h={16}
+                      w={{ base: 12, md: 16 }}
+                      h={{ base: 12, md: 16 }}
+                      flexShrink={0}
                       borderRadius="xl"
                       bg={`${activeCommission.color}15`}
                       color={activeCommission.color}
                       align="center"
                       justify="center"
                     >
-                      <CurrentIcon size={36} />
+                      <CurrentIcon size={28} />
                     </Flex>
-                    <Box>
-                      <Heading size="lg" color="#132F42">
+                    <Box minW={0}>
+                      <Heading size={{ base: 'md', md: 'lg' }} color="#132F42">
                         {activeCommission.name}
                       </Heading>
                       <Text color="gray.500" fontSize="sm">
@@ -347,8 +348,8 @@ export const Commissions = () => {
                           <Card key={course.id} bg="white" shadow="sm" borderRadius="xl" overflow="hidden">
                             <CardBody p={5}>
                               <Flex justify="space-between" align="flex-start" gap={3} mb={2} flexWrap="wrap">
-                                <Box flex={1}>
-                                  <HStack spacing={2} mb={1}>
+                                <Box flex={1} minW={0}>
+                                  <HStack spacing={2} mb={1} flexWrap="wrap">
                                     <Badge colorScheme="blue" fontSize="2xs">{course.modality}</Badge>
                                     <Badge colorScheme="gray" fontSize="2xs">{course.duration}</Badge>
                                     <Badge colorScheme="purple" fontSize="2xs">
@@ -357,7 +358,7 @@ export const Commissions = () => {
                                   </HStack>
                                   <Heading size="sm" color="#132F42">{course.title}</Heading>
                                 </Box>
-                                <HStack spacing={2}>
+                                <HStack spacing={2} flexWrap="wrap">
                                   <Button
                                     as={RouterLink}
                                     to={`/cursos/${course.id}`}
@@ -438,9 +439,20 @@ export const Commissions = () => {
                   ) : (
                     <VStack spacing={4} align="stretch">
                       {projects.map((proj) => (
-                        <Card key={proj.id} bg="white" shadow="sm" borderRadius="xl" overflow="hidden">
+                        <Card
+                          key={proj.id}
+                          as={RouterLink}
+                          to={`/proyectos/${proj.id}`}
+                          bg="white"
+                          shadow="sm"
+                          borderRadius="xl"
+                          overflow="hidden"
+                          border="1px solid transparent"
+                          transition="all 0.2s"
+                          _hover={{ borderColor: activeCommission.color, shadow: 'md', textDecoration: 'none' }}
+                        >
                           <CardBody p={5}>
-                            <Flex justify="space-between" align="flex-start" mb={2}>
+                            <Flex justify="space-between" align="flex-start" gap={2} flexWrap="wrap" mb={2}>
                               <Heading size="sm" color="#132F42">{proj.title}</Heading>
                               <Badge
                                 colorScheme={
@@ -455,7 +467,7 @@ export const Commissions = () => {
                               </Badge>
                             </Flex>
                             <Text fontSize="xs" color="gray.600" mb={4}>{proj.description}</Text>
-                            
+
                             <Box mb={3}>
                               <Flex justify="space-between" fontSize="xs" mb={1} fontWeight="600">
                                 <Text color="gray.600">Progreso</Text>
@@ -469,13 +481,18 @@ export const Commissions = () => {
                               />
                             </Box>
 
-                            <HStack spacing={1} flexWrap="wrap">
-                              {proj.tags.map((t, idx) => (
-                                <Badge key={idx} variant="subtle" fontSize="2xs" colorScheme="gray">
-                                  #{t}
-                                </Badge>
-                              ))}
-                            </HStack>
+                            <Flex justify="space-between" align="center" flexWrap="wrap" gap={2}>
+                              <HStack spacing={1} flexWrap="wrap">
+                                {proj.tags.map((t, idx) => (
+                                  <Badge key={idx} variant="subtle" fontSize="2xs" colorScheme="gray">
+                                    #{t}
+                                  </Badge>
+                                ))}
+                              </HStack>
+                              <Text fontSize="xs" fontWeight="700" color={activeCommission.color}>
+                                Ver detalles →
+                              </Text>
+                            </Flex>
                           </CardBody>
                         </Card>
                       ))}

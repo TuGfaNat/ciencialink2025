@@ -5,8 +5,8 @@ import Logo from './Logo'
 
 const Footer = () => {
   return (
-    <Box bg="#132F42" color="#F3F3F3" pt={14} pb={8} borderTop="4px solid #00529C">
-      <Container maxW="container.xl">
+    <Box bg="#132F42" color="#F3F3F3" pt={{ base: 10, md: 14 }} pb={{ base: 20, md: 8 }} borderTop="4px solid #00529C">
+      <Container maxW="container.xl" px={{ base: 4, md: 6 }}>
         <SimpleGrid columns={{ base: 1, md: 2, lg: 4 }} spacing={10} mb={10}>
           {/* Col 1: Identidad & Filosofía */}
           <Stack spacing={4}>
@@ -70,6 +70,9 @@ const Footer = () => {
             </Link>
             <Link as={RouterLink} to="/proyectos" color="gray.300" _hover={{ color: 'white' }}>
               Portafolio de Proyectos
+            </Link>
+            <Link as={RouterLink} to="/memorias" color="gray.300" _hover={{ color: 'white' }}>
+              Memorias Institucionales & Blog
             </Link>
             <Link as={RouterLink} to="/eventos" color="gray.300" _hover={{ color: 'white' }}>
               Torneo LINKUP & Eventos
@@ -136,6 +139,7 @@ const Footer = () => {
           direction={{ base: 'column', md: 'row' }}
           justify="space-between"
           align="center"
+          textAlign={{ base: 'center', md: 'left' }}
           gap={3}
           fontSize="xs"
           color="gray.400"

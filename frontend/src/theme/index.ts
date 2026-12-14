@@ -34,13 +34,34 @@ const theme = extendTheme({
   },
   styles: {
     global: {
-      body: {
+      'html, body': {
         bg: '#F3F3F3',
         color: '#132F42',
+        overflowX: 'clip',
+        maxW: '100%',
+      },
+      '#root': {
+        overflowX: 'clip',
+        maxW: '100%',
       },
     },
   },
   components: {
+    Modal: {
+      baseStyle: {
+        dialogContainer: {
+          px: { base: 4, sm: 6 },
+        },
+        dialog: {
+          my: { base: 4, md: 16 },
+          borderRadius: 'xl',
+        },
+        header: {
+          pr: 12,
+          fontSize: { base: 'lg', md: 'xl' },
+        },
+      },
+    },
     Button: {
       baseStyle: {
         fontWeight: '600',

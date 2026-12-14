@@ -4,6 +4,7 @@ import { Course } from './courseService'
 import { Project } from './projectService'
 import { RecordedClass } from './recordedClassService'
 import { ScientificPaper } from './scientificPaperService'
+import { Milestone } from './milestoneService'
 
 export interface AdminUser {
   email: string
@@ -257,6 +258,35 @@ export const AdminService = {
 
   async deletePaper(id: number): Promise<void> {
     const res = await fetch(`${API_BASE_URL}/api/admin/papers/${id}`, {
+      method: 'DELETE',
+      headers: getHeaders(),
+    })
+    await handleResponse(res)
+  },
+
+  // ---- Memorias Institucionales / Blog ----
+  async createMilestone(payload: Omit<Milestone, 'id' | 'created_at'>): Promise<Milestone> {
+    const res = await fetch(`${API_BASE_URL}/api/admin/milestones`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(payload),
+    })
+    const json = await handleResponse<{ data: Milestone }>(res)
+    return json.data
+  },
+
+  async updateMilestone(id: number, payload: Partial<Milestone>): Promise<Milestone> {
+    const res = await fetch(`${API_BASE_URL}/api/admin/milestones/${id}`, {
+      method: 'PUT',
+      headers: getHeaders(),
+      body: JSON.stringify(payload),
+    })
+    const json = await handleResponse<{ data: Milestone }>(res)
+    return json.data
+  },
+
+  async deleteMilestone(id: number): Promise<void> {
+    const res = await fetch(`${API_BASE_URL}/api/admin/milestones/${id}`, {
       method: 'DELETE',
       headers: getHeaders(),
     })

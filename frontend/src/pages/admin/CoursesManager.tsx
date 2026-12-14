@@ -248,7 +248,7 @@ export const CoursesManager = ({
       </Box>
 
       {/* Modal Crear / Editar Curso */}
-      <Modal isOpen={isOpen} onClose={onClose} size="xl">
+      <Modal isOpen={isOpen} onClose={onClose} size="xl" isCentered scrollBehavior="inside">
         <ModalOverlay />
         <ModalContent>
           <ModalHeader>{editingId ? 'Editar Curso' : 'Nuevo Curso'}</ModalHeader>

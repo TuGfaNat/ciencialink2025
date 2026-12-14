@@ -16,8 +16,8 @@ export const WhatsAppButton: React.FC<WhatsAppButtonProps> = ({
   return (
     <Box
       position="fixed"
-      bottom={{ base: '20px', md: '28px' }}
-      right={{ base: '20px', md: '28px' }}
+      bottom={{ base: '16px', md: '28px' }}
+      right={{ base: '16px', md: '28px' }}
       zIndex={999}
     >
       <Tooltip label="¿Tienes dudas? Escríbenos por WhatsApp" placement="left" hasArrow bg="#132F42" color="white" px={3} py={2} borderRadius="md">
@@ -29,8 +29,8 @@ export const WhatsAppButton: React.FC<WhatsAppButtonProps> = ({
           display="flex"
           alignItems="center"
           justifyContent="center"
-          w={{ base: '54px', md: '60px' }}
-          h={{ base: '54px', md: '60px' }}
+          w={{ base: '50px', md: '60px' }}
+          h={{ base: '50px', md: '60px' }}
           bg="#25D366"
           color="white"
           borderRadius="full"
@@ -46,7 +46,7 @@ export const WhatsAppButton: React.FC<WhatsAppButtonProps> = ({
           }}
           aria-label="Contactar por WhatsApp a CienciaLink Bolivia"
         >
-          <Icon as={FaWhatsapp} w={{ base: 7, md: 8 }} h={{ base: 7, md: 8 }} />
+          <Icon as={FaWhatsapp} w={{ base: 6, md: 8 }} h={{ base: 6, md: 8 }} />
         </Box>
       </Tooltip>
     </Box>

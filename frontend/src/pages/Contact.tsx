@@ -72,13 +72,13 @@ const Contact = () => {
   }
 
   return (
-    <Box py={20}>
-      <Container maxW="container.xl">
-        <SimpleGrid columns={{ base: 1, md: 2 }} spacing={16}>
+    <Box py={{ base: 10, md: 20 }}>
+      <Container maxW="container.xl" px={{ base: 4, md: 6 }}>
+        <SimpleGrid columns={{ base: 1, md: 2 }} spacing={{ base: 10, md: 16 }}>
           {/* Contact Info */}
           <Box>
-            <Heading size="2xl" mb={6} color="brand.900">Contáctanos</Heading>
-            <Text fontSize="xl" color="gray.600" mb={10}>
+            <Heading size={{ base: 'xl', md: '2xl' }} mb={4} color="brand.900">Contáctanos</Heading>
+            <Text fontSize={{ base: 'md', md: 'xl' }} color="gray.600" mb={8}>
               ¿Tienes alguna duda o quieres inscribirte? Estamos aquí para ayudarte.
             </Text>
 
@@ -121,7 +121,7 @@ const Contact = () => {
           </Box>
 
           {/* Form */}
-          <Box bg="white" p={8} borderRadius="xl" boxShadow="lg" border="1px" borderColor="gray.100">
+          <Box bg="white" p={{ base: 5, md: 8 }} borderRadius="xl" boxShadow="lg" border="1px" borderColor="gray.100">
             <Heading size="lg" mb={6}>Envíanos un mensaje</Heading>
             <form onSubmit={handleSubmit}>
               <VStack spacing={4}>
@@ -135,17 +135,19 @@ const Contact = () => {
                 </FormControl>
                 <FormControl>
                   <FormLabel>Teléfono</FormLabel>
-                  <HStack>
-                    <Select name="country_code" w="120px" defaultValue="+591">
-                      <option value="+591">🇧🇴 +591</option>
-                      <option value="+51">🇵🇪 +51</option>
-                      <option value="+56">🇨🇱 +56</option>
-                      <option value="+54">🇦🇷 +54</option>
-                      <option value="+55">🇧🇷 +55</option>
-                      <option value="+1">🇺🇸 +1</option>
-                      <option value="+34">🇪🇸 +34</option>
-                    </Select>
-                    <Input name="phone" placeholder="70000000" />
+                  <HStack spacing={2} align="stretch">
+                    <Box w="124px" flexShrink={0}>
+                      <Select name="country_code" w="full" defaultValue="+591">
+                        <option value="+591">🇧🇴 +591</option>
+                        <option value="+51">🇵🇪 +51</option>
+                        <option value="+56">🇨🇱 +56</option>
+                        <option value="+54">🇦🇷 +54</option>
+                        <option value="+55">🇧🇷 +55</option>
+                        <option value="+1">🇺🇸 +1</option>
+                        <option value="+34">🇪🇸 +34</option>
+                      </Select>
+                    </Box>
+                    <Input flex={1} minW={0} name="phone" placeholder="70000000" />
                   </HStack>
                 </FormControl>
                 <FormControl isRequired>

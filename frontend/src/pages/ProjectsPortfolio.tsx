@@ -16,6 +16,8 @@ import {
   TabList,
   Tab,
 } from '@chakra-ui/react'
+import { ArrowRight } from 'lucide-react'
+import { Link as RouterLink } from 'react-router-dom'
 import { ProjectService, Project } from '../services/projectService'
 
 export const ProjectsPortfolio = () => {
@@ -44,12 +46,12 @@ export const ProjectsPortfolio = () => {
   return (
     <Box pb={20}>
       {/* Header */}
-      <Box bg="#132F42" color="white" py={{ base: 12, md: 16 }} px={4} textAlign="center">
-        <Container maxW="container.lg">
+      <Box bg="#132F42" color="white" py={{ base: 10, md: 16 }} textAlign="center">
+        <Container maxW="container.lg" px={{ base: 4, md: 6 }}>
           <Badge bg="#007A3D" color="white" px={3} py={1} borderRadius="full" mb={4} textTransform="uppercase">
             Transparencia y Talento
           </Badge>
-          <Heading as="h1" size="2xl" mb={4} fontWeight="800">
+          <Heading as="h1" size={{ base: 'xl', md: '2xl' }} mb={4} fontWeight="800">
             Portafolio de Proyectos por Áreas
           </Heading>
           <Text fontSize={{ base: 'md', md: 'lg' }} color="gray.300" maxW="2xl" mx="auto">
@@ -81,6 +83,8 @@ export const ProjectsPortfolio = () => {
           {filtered.map((proj) => (
             <Card
               key={proj.id}
+              as={RouterLink}
+              to={`/proyectos/${proj.id}`}
               bg="white"
               borderRadius="2xl"
               boxShadow="sm"
@@ -88,7 +92,7 @@ export const ProjectsPortfolio = () => {
               borderColor="gray.200"
               overflow="hidden"
               transition="all 0.3s"
-              _hover={{ transform: 'translateY(-4px)', boxShadow: 'lg', borderColor: '#00529C' }}
+              _hover={{ transform: 'translateY(-4px)', boxShadow: 'lg', borderColor: '#00529C', textDecoration: 'none' }}
             >
               <Box position="relative" h="220px">
                 <Image
@@ -114,8 +118,8 @@ export const ProjectsPortfolio = () => {
                 </Box>
               </Box>
 
-              <CardBody p={6}>
-                <Flex justify="space-between" align="center" mb={2}>
+              <CardBody p={{ base: 5, md: 6 }}>
+                <Flex justify="space-between" align="center" flexWrap="wrap" gap={2} mb={2}>
                   <Badge
                     colorScheme={
                       proj.stage === 'Completado'
@@ -157,13 +161,19 @@ export const ProjectsPortfolio = () => {
                   />
                 </Box>
 
-                <HStack spacing={2} flexWrap="wrap">
-                  {proj.tags.map((tag, idx) => (
-                    <Badge key={idx} variant="outline" colorScheme="blue" fontSize="2xs">
-                      #{tag}
-                    </Badge>
-                  ))}
-                </HStack>
+                <Flex justify="space-between" align="center" flexWrap="wrap" gap={3} pt={3} borderTop="1px solid" borderColor="gray.100">
+                  <HStack spacing={2} flexWrap="wrap">
+                    {proj.tags.map((tag, idx) => (
+                      <Badge key={idx} variant="outline" colorScheme="blue" fontSize="2xs">
+                        #{tag}
+                      </Badge>
+                    ))}
+                  </HStack>
+                  <HStack spacing={1} color="#00529C" fontSize="xs" fontWeight="700" flexShrink={0}>
+                    <Text>Ver documentación</Text>
+                    <ArrowRight size={14} />
+                  </HStack>
+                </Flex>
               </CardBody>
             </Card>
           ))}

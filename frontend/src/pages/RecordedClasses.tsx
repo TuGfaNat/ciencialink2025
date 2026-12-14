@@ -140,14 +140,14 @@ const RecordedClasses = () => {
   return (
     <Box pb={20}>
       {/* Hero Institucional */}
-      <Box bg="#132F42" color="white" py={{ base: 12, md: 16 }} px={4}>
-        <Container maxW="container.xl">
+      <Box bg="#132F42" color="white" py={{ base: 10, md: 16 }}>
+        <Container maxW="container.xl" px={{ base: 4, md: 6 }}>
           <Flex direction={{ base: 'column', md: 'row' }} justify="space-between" align={{ md: 'center' }} gap={6}>
             <Box maxW="2xl">
               <Badge bg="#F80034" color="white" px={3} py={1} borderRadius="full" mb={3} textTransform="uppercase">
                 Videoteca Académica 2026
               </Badge>
-              <Heading as="h1" size="2xl" mb={3} fontWeight="800">
+              <Heading as="h1" size={{ base: 'xl', md: '2xl' }} mb={3} fontWeight="800">
                 Clases Grabadas por Comisión
               </Heading>
               <Text fontSize={{ base: 'md', md: 'lg' }} color="gray.300">
@@ -281,7 +281,7 @@ const RecordedClasses = () => {
               <Text color="gray.500" maxW="md">
                 Prueba seleccionando otra comisión o curso, o sube una nueva clase desde el Panel de Administración.
               </Text>
-              <HStack>
+              <HStack spacing={3} flexWrap="wrap" justify="center">
                 <Button
                   size="sm"
                   variant="outline"
@@ -328,7 +328,7 @@ const RecordedClasses = () => {
                       </Badge>
                     </HStack>
 
-                    <Heading size="lg" color="#132F42" mb={2}>
+                    <Heading size={{ base: 'md', md: 'lg' }} color="#132F42" mb={2}>
                       {activeClass.title}
                     </Heading>
 
@@ -358,7 +358,7 @@ const RecordedClasses = () => {
                     <Divider mb={4} />
 
                     <Flex justify="space-between" align="center" flexWrap="wrap" gap={3}>
-                      <HStack spacing={3}>
+                      <HStack spacing={3} flexWrap="wrap">
                         {activeClass.resources_url && (
                           <Button
                             as={Link}
@@ -461,7 +461,7 @@ const RecordedClasses = () => {
                             </Box>
 
                             <Box flex={1} minW={0}>
-                              <HStack spacing={1} mb={1}>
+                              <HStack spacing={1} mb={1} flexWrap="wrap">
                                 {comm && (
                                   <Badge
                                     bg={comm.color}

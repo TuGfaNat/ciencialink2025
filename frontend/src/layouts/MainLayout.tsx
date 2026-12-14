@@ -5,9 +5,19 @@ import WhatsAppButton from '../components/WhatsAppButton'
 
 const MainLayout = () => {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', backgroundColor: '#F3F3F3' }}>
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        minHeight: '100vh',
+        width: '100%',
+        maxWidth: '100%',
+        overflowX: 'clip',
+        backgroundColor: '#F3F3F3',
+      }}
+    >
       <Navbar />
-      <main style={{ flex: 1 }}>
+      <main style={{ flex: 1, minWidth: 0 }}>
         <Outlet />
       </main>
       <Footer />

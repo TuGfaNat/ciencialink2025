@@ -1,4 +1,4 @@
-import { Modal, ModalOverlay, ModalContent, ModalHeader, ModalFooter, ModalBody, ModalCloseButton, Button, FormControl, FormLabel, Input, VStack, useToast, Text, Select, HStack } from '@chakra-ui/react'
+import { Box, Modal, ModalOverlay, ModalContent, ModalHeader, ModalFooter, ModalBody, ModalCloseButton, Button, FormControl, FormLabel, Input, VStack, Stack, useToast, Text, Select, HStack } from '@chakra-ui/react'
 import { useState } from 'react'
 import { ContactService } from '../services/contactService'
 
@@ -81,7 +81,7 @@ export const EventRegistrationModal = ({ isOpen, onClose, eventName }: EventRegi
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose}>
+    <Modal isOpen={isOpen} onClose={onClose} isCentered scrollBehavior="inside">
       <ModalOverlay />
       <ModalContent>
         <ModalHeader>Registrarme a {eventName}</ModalHeader>
@@ -93,42 +93,46 @@ export const EventRegistrationModal = ({ isOpen, onClose, eventName }: EventRegi
                 Déjanos tus datos para asegurar tu cupo en este evento.
               </Text>
               <FormControl isRequired>
-                <FormLabel>Nombre Completo</FormLabel>
+                <FormLabel fontSize="sm">Nombre Completo</FormLabel>
                 <Input name="name" placeholder="Tu nombre" />
               </FormControl>
               <FormControl isRequired>
-                <FormLabel>Correo Electrónico</FormLabel>
+                <FormLabel fontSize="sm">Correo Electrónico</FormLabel>
                 <Input name="email" type="email" placeholder="tucorreo@ejemplo.com" />
               </FormControl>
               <FormControl isRequired>
-                <FormLabel>Teléfono / WhatsApp</FormLabel>
-                <HStack>
-                  <Select name="country_code" w="120px" defaultValue="+591">
-                    <option value="+591">🇧🇴 +591</option>
-                    <option value="+51">🇵🇪 +51</option>
-                    <option value="+56">🇨🇱 +56</option>
-                    <option value="+54">🇦🇷 +54</option>
-                    <option value="+55">🇧🇷 +55</option>
-                    <option value="+1">🇺🇸 +1</option>
-                    <option value="+34">🇪🇸 +34</option>
-                  </Select>
-                  <Input name="phone" placeholder="70000000" />
+                <FormLabel fontSize="sm">Teléfono / WhatsApp</FormLabel>
+                <HStack spacing={2} align="stretch">
+                  <Box w="124px" flexShrink={0}>
+                    <Select name="country_code" w="full" defaultValue="+591">
+                      <option value="+591">🇧🇴 +591</option>
+                      <option value="+51">🇵🇪 +51</option>
+                      <option value="+56">🇨🇱 +56</option>
+                      <option value="+54">🇦🇷 +54</option>
+                      <option value="+55">🇧🇷 +55</option>
+                      <option value="+1">🇺🇸 +1</option>
+                      <option value="+34">🇪🇸 +34</option>
+                    </Select>
+                  </Box>
+                  <Input flex={1} minW={0} name="phone" placeholder="70000000" />
                 </HStack>
               </FormControl>
               <FormControl>
-                <FormLabel>Comentario Adicional (Opcional)</FormLabel>
+                <FormLabel fontSize="sm">Comentario Adicional (Opcional)</FormLabel>
                 <Input name="comment" placeholder="Alguna duda o requerimiento especial" />
               </FormControl>
             </VStack>
           </ModalBody>
 
           <ModalFooter>
-            <Button variant="ghost" mr={3} onClick={onClose}>
-              Cancelar
-            </Button>
-            <Button colorScheme="brand" type="submit" isLoading={loading}>
-              Confirmar Registro
-            </Button>
+            <Stack direction={{ base: 'column', sm: 'row-reverse' }} spacing={3} w="full">
+              <Button colorScheme="brand" type="submit" w={{ base: 'full', sm: 'auto' }} isLoading={loading}>
+                Confirmar Registro
+              </Button>
+              <Button variant="outline" w={{ base: 'full', sm: 'auto' }} onClick={onClose}>
+                Cancelar
+              </Button>
+            </Stack>
           </ModalFooter>
         </form>
       </ModalContent>

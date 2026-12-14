@@ -179,6 +179,18 @@ app.get('/api/projects', async (req: Request, res: Response) => {
   }
 })
 
+app.get('/api/projects/:id', async (req: Request, res: Response) => {
+  try {
+    const id = parseInt(req.params.id, 10)
+    if (Number.isNaN(id)) return res.status(400).json({ error: 'ID inválido.' })
+    const project = await store.getProjectById(id)
+    if (!project) return res.status(404).json({ error: 'Proyecto no encontrado.' })
+    return res.json({ data: project })
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message })
+  }
+})
+
 // 6. Repositorio Científico (Papers)
 app.get('/api/papers', async (req: Request, res: Response) => {
   try {
@@ -190,11 +202,23 @@ app.get('/api/papers', async (req: Request, res: Response) => {
   }
 })
 
-// 6b. Hitos Institucionales (Milestones)
+// 6b. Hitos Institucionales / Blog de Memorias (Milestones)
 app.get('/api/milestones', async (_req: Request, res: Response) => {
   try {
     const data = await store.getMilestones()
     return res.json({ source: store.getMode(), data })
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message })
+  }
+})
+
+app.get('/api/milestones/:id', async (req: Request, res: Response) => {
+  try {
+    const id = parseInt(req.params.id, 10)
+    if (Number.isNaN(id)) return res.status(400).json({ error: 'ID inválido.' })
+    const item = await store.getMilestoneById(id)
+    if (!item) return res.status(404).json({ error: 'Memoria institucional no encontrada.' })
+    return res.json({ data: item })
   } catch (err: any) {
     return res.status(500).json({ error: err.message })
   }
@@ -502,7 +526,21 @@ app.put('/api/admin/commissions/:slug', requireAdmin, async (req: AuthenticatedR
 // ---- CRUD Proyectos ----
 app.post('/api/admin/projects', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { title, description, commission_slug, stage, progress_pct, image_url, leader, tags } = req.body
+    const {
+      title,
+      description,
+      full_description,
+      objectives,
+      team_members,
+      repository_url,
+      demo_url,
+      commission_slug,
+      stage,
+      progress_pct,
+      image_url,
+      leader,
+      tags,
+    } = req.body
     if (!title || !commission_slug) {
       return res.status(400).json({ error: 'Título y comisión son obligatorios.' })
     }
@@ -510,8 +548,18 @@ app.post('/api/admin/projects', requireAdmin, async (req: AuthenticatedRequest, 
       return res.status(403).json({ error: 'Sin permisos para esta comisión.' })
     }
     const created = await store.createProject({
-      title,
-      description: description || '',
+      title: String(title).trim(),
+      description: String(description || '').trim(),
+      full_description: String(full_description || '').trim(),
+      objectives: Array.isArray(objectives)
+        ? objectives.map((o: unknown) => String(o).trim()).filter(Boolean)
+        : String(objectives || '')
+            .split('\n')
+            .map((o) => o.trim())
+            .filter(Boolean),
+      team_members: String(team_members || '').trim(),
+      repository_url: String(repository_url || '').trim(),
+      demo_url: String(demo_url || '').trim(),
       commission_slug,
       stage: stage || 'Desarrollo',
       progress_pct: Number(progress_pct) || 0,
@@ -540,6 +588,9 @@ app.put('/api/admin/projects/:id', requireAdmin, async (req: AuthenticatedReques
     const patch = { ...req.body }
     if (typeof patch.tags === 'string') {
       patch.tags = patch.tags.split(',').map((t: string) => t.trim()).filter(Boolean)
+    }
+    if (typeof patch.objectives === 'string') {
+      patch.objectives = patch.objectives.split('\n').map((o: string) => o.trim()).filter(Boolean)
     }
     const updated = await store.updateProject(id, patch)
     return res.json({ data: updated })
@@ -619,6 +670,60 @@ app.delete('/api/admin/papers/:id', requireAdmin, async (req: AuthenticatedReque
       return res.status(403).json({ error: 'No tienes permiso para eliminar esta publicación.' })
     }
     await store.deletePaper(id)
+    return res.json({ ok: true })
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message })
+  }
+})
+
+// ---- CRUD Memorias Institucionales / Blog ----
+app.post('/api/admin/milestones', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { year, date_str, title, description, content, author, category, impact_metric, image_url } = req.body
+    if (!title?.trim() || !description?.trim()) {
+      return res.status(400).json({ error: 'Título y resumen son obligatorios.' })
+    }
+    const allowedCategories = ['Evento', 'Convenio', 'Logro', 'Expansión']
+    const resolvedCategory = allowedCategories.includes(category) ? category : 'Logro'
+    const resolvedYear = String(year || new Date().getFullYear()).trim()
+    const created = await store.createMilestone({
+      year: resolvedYear,
+      date_str: String(date_str || `${resolvedYear}`).trim(),
+      title: String(title).trim(),
+      description: String(description).trim(),
+      content: String(content || '').trim(),
+      author: String(author || req.adminUser?.name || 'Equipo CienciaLink Bolivia').trim(),
+      category: resolvedCategory,
+      impact_metric: String(impact_metric || '').trim(),
+      image_url:
+        String(image_url || '').trim() ||
+        'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=900',
+    })
+    return res.status(201).json({ data: created })
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message })
+  }
+})
+
+app.put('/api/admin/milestones/:id', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const id = parseInt(req.params.id, 10)
+    if (Number.isNaN(id)) return res.status(400).json({ error: 'ID inválido.' })
+    const existing = await store.getMilestoneById(id)
+    if (!existing) return res.status(404).json({ error: 'Memoria institucional no encontrada.' })
+    const updated = await store.updateMilestone(id, req.body)
+    return res.json({ data: updated })
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message })
+  }
+})
+
+app.delete('/api/admin/milestones/:id', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const id = parseInt(req.params.id, 10)
+    if (Number.isNaN(id)) return res.status(400).json({ error: 'ID inválido.' })
+    const ok = await store.deleteMilestone(id)
+    if (!ok) return res.status(404).json({ error: 'Memoria institucional no encontrada.' })
     return res.json({ ok: true })
   } catch (err: any) {
     return res.status(500).json({ error: err.message })

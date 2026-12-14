@@ -58,12 +58,12 @@ export const ScientificRepository = () => {
   return (
     <Box pb={20}>
       {/* Header */}
-      <Box bg="#132F42" color="white" py={{ base: 12, md: 16 }} px={4} textAlign="center">
-        <Container maxW="container.lg">
+      <Box bg="#132F42" color="white" py={{ base: 10, md: 16 }} textAlign="center">
+        <Container maxW="container.lg" px={{ base: 4, md: 6 }}>
           <Badge bg="#00529C" color="white" px={3} py={1} borderRadius="full" mb={4} textTransform="uppercase">
             Biblioteca Digital & Open Access
           </Badge>
-          <Heading as="h1" size="2xl" mb={4} fontWeight="800">
+          <Heading as="h1" size={{ base: 'xl', md: '2xl' }} mb={4} fontWeight="800">
             Repositorio Científico
           </Heading>
           <Text fontSize={{ base: 'md', md: 'lg' }} color="gray.300" maxW="2xl" mx="auto">
@@ -125,7 +125,7 @@ export const ScientificRepository = () => {
               >
                 <CardBody p={{ base: 6, md: 8 }}>
                   <Flex justify="space-between" align="flex-start" flexWrap="wrap" gap={2} mb={3}>
-                    <HStack spacing={2}>
+                    <HStack spacing={2} flexWrap="wrap">
                       <Badge bg="#EBF4FC" color="#00529C" px={3} py={1} borderRadius="md" fontWeight="700">
                         {paper.category}
                       </Badge>
@@ -166,12 +166,13 @@ export const ScientificRepository = () => {
                       )}
                     </Box>
 
-                    <HStack spacing={3}>
+                    <HStack spacing={3} flexWrap="wrap" w={{ base: 'full', md: 'auto' }}>
                       <Button
                         size="sm"
                         variant="outline"
                         colorScheme="blue"
                         leftIcon={<BookOpen size={16} />}
+                        w={{ base: 'full', sm: 'auto' }}
                         onClick={() => handleDownload(paper)}
                       >
                         Leer Resumen
@@ -181,6 +182,7 @@ export const ScientificRepository = () => {
                         bg="#00529C"
                         color="white"
                         leftIcon={<Download size={16} />}
+                        w={{ base: 'full', sm: 'auto' }}
                         _hover={{ bg: '#004380' }}
                         onClick={() => handleDownload(paper)}
                       >

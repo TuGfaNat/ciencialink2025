@@ -11,17 +11,17 @@ interface SectionProps {
 
 export const Section = ({ title, subtitle, children, bg = 'white', id }: SectionProps) => {
   return (
-    <Box as="section" py={16} bg={bg} id={id}>
-      <Container maxW="container.xl">
+    <Box as="section" py={{ base: 10, md: 16 }} bg={bg} id={id}>
+      <Container maxW="container.xl" px={{ base: 4, md: 6 }}>
         {(title || subtitle) && (
-          <VStack spacing={4} mb={12} textAlign="center">
+          <VStack spacing={{ base: 3, md: 4 }} mb={{ base: 8, md: 12 }} textAlign="center">
             {title && (
-              <Heading as="h2" size="xl" color="brand.800">
+              <Heading as="h2" size={{ base: 'lg', md: 'xl' }} color="brand.800">
                 {title}
               </Heading>
             )}
             {subtitle && (
-              <Text fontSize="lg" color="gray.600" maxW="2xl">
+              <Text fontSize={{ base: 'md', md: 'lg' }} color="gray.600" maxW="2xl">
                 {subtitle}
               </Text>
             )}

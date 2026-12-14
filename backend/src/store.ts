@@ -385,6 +385,16 @@ const SEED_PROJECTS: Project[] = [
     id: 1,
     title: 'Brazo Robótico Inclusivo de Bajo Costo',
     description: 'Prótesis funcional impresa en 3D con control mioeléctrico y servomotores para personas con amputación en extremidad superior.',
+    full_description:
+      'Este proyecto desarrolla una prótesis transradial accesible y personalizable utilizando manufactura aditiva (impresión 3D en PLA+ y PETG) junto con sensores EMG de superficie que interpretan contracciones musculares del antebrazo.\n\n## Arquitectura y Metodología\nEl sistema emplea un microcontrolador ESP32 encargado de filtrar las señales mioeléctricas en tiempo real y accionar cinco servomotores de alto torque mediante tendones de nailon trenzado.\n\n## Estado Actual y Próximos Pasos\nActualmente se encuentra en fase de pruebas ergonómicas de agarre fino y resistencia mecánica junto con voluntarios, reduciendo en más de un 80% el costo frente a alternativas comerciales.',
+    objectives: [
+      'Reducir el costo total de fabricación por debajo de los 900 Bs.',
+      'Implementar al menos 4 patrones de agarre configurables mediante sensores EMG.',
+      'Publicar los planos STL y firmware bajo licencia abierta para replicabilidad en Bolivia.',
+    ],
+    team_members: 'Ing. Carlos Mamani, Arq. Luis Pérez y 6 estudiantes de Robótica y Diseño 3D',
+    repository_url: 'https://github.com/ciencialink-bolivia',
+    demo_url: '',
     commission_slug: 'robotica',
     stage: 'Pruebas',
     progress_pct: 85,
@@ -396,6 +406,16 @@ const SEED_PROJECTS: Project[] = [
     id: 2,
     title: 'Red IoT de Monitoreo de Calidad de Aire para La Paz y El Alto',
     description: 'Red comunitaria de nodos con sensores de material particulado PM2.5, temperatura, humedad y transmisión abierta LoRaWAN.',
+    full_description:
+      'Diseñamos y desplegamos estaciones meteorológicas y de calidad del aire de bajo consumo energético, orientadas a generar datos abiertos en tiempo real sobre material particulado (PM2.5 y PM10), CO₂, temperatura y humedad en zonas urbanas y periurbanas.\n\n## Conectividad en Altura\nLos nodos utilizan módulos LoRa de 915 MHz alimentados con paneles solares compactos, enviando telemetría cada 5 minutos hacia gateways comunitarios sin depender de planes celulares costosos.\n\n## Impacto Comunitario\nLos datos recopilados se comparten con escuelas, investigadores y ciudadanía para visibilizar episodios de contaminación atmosférica y fomentar decisiones informadas.',
+    objectives: [
+      'Desplegar 12 nodos autónomos con alimentación solar en puntos estratégicos de La Paz y El Alto.',
+      'Calibrar sensores ópticos de partículas PM2.5 frente a estaciones de referencia.',
+      'Publicar un tablero abierto con históricos diarios descargables en formato CSV/JSON.',
+    ],
+    team_members: 'Ing. Pamela Flores, Ing. Sofía Méndez y equipo de Comisión IoT',
+    repository_url: 'https://github.com/ciencialink-bolivia',
+    demo_url: '',
     commission_slug: 'iot',
     stage: 'Desarrollo',
     progress_pct: 70,
@@ -407,6 +427,16 @@ const SEED_PROJECTS: Project[] = [
     id: 3,
     title: 'LLM Asistente Educativo STEM en Lenguas Originarias',
     description: 'Alineación y entrenamiento de modelos de lenguaje abierto para soporte escolar en quechua, aymara y castellano.',
+    full_description:
+      'Iniciativa de investigación aplicada para construir un tutor educativo abierto capaz de explicar conceptos de matemáticas, física, programación y ciencias naturales combinando castellano con quechua y aymara.\n\n## Corpus y Evaluación Pedagógica\nTrabajamos junto a docentes y hablantes nativos para curar glosarios científicos, ejemplos contextualizados a la realidad boliviana y pares de preguntas-respuestas revisados pedagógicamente.\n\n## Accesibilidad Offline\nEl objetivo técnico es cuantizar los modelos para que puedan ejecutarse en computadoras escolares modestas incluso en unidades educativas con conectividad limitada.',
+    objectives: [
+      'Construir un dataset educativo abierto con más de 10.000 ejemplos STEM bilingües.',
+      'Evaluar la precisión pedagógica con docentes de secundaria en zonas rurales y urbanas.',
+      'Empaquetar una versión ligera ejecutable sin conexión permanente a internet.',
+    ],
+    team_members: 'MSc. Roberto Mendoza, Lic. Gabriela Paz y 8 investigadores de IA',
+    repository_url: 'https://github.com/ciencialink-bolivia',
+    demo_url: '',
     commission_slug: 'ia',
     stage: 'Desarrollo',
     progress_pct: 60,
@@ -418,6 +448,16 @@ const SEED_PROJECTS: Project[] = [
     id: 4,
     title: 'Portal Unificado Modular CienciaLink Bolivia',
     description: 'Arquitectura web modular responsiva (mobile-first) con soporte de caché y sincronización para las 8 comisiones tecnológicas.',
+    full_description:
+      'Plataforma institucional integral desarrollada por la Comisión de Software para centralizar la gestión de las 8 Comisiones Tecnológicas, el Hub de Cursos, la Videoteca de Clases Grabadas, el Repositorio Científico y la Memoria Institucional.\n\n## Arquitectura Técnica\nConstruida con React, TypeScript y Chakra UI en el frontend junto a una API Express en TypeScript con soporte dual para PostgreSQL y almacenamiento JSON local, preparada para despliegue ligero en contenedores sobre Coolify.\n\n## Enfoque Mobile-First\nOptimizada para consumo eficiente de datos y lectura fluida desde dispositivos móviles en todo el país, incluyendo panel administrativo con control por comisión.',
+    objectives: [
+      'Unificar cursos, videoteca, proyectos, papers y memorias en una sola plataforma administrable.',
+      'Garantizar rendimiento ligero y diseño 100% responsivo para celulares y escritorio.',
+      'Proveer gestión descentralizada por roles para cada coordinador de comisión.',
+    ],
+    team_members: 'Lic. Alejandro Choque y colaboradores de Comisión de Software',
+    repository_url: 'https://github.com/TuGfaNat/ciencialink2025',
+    demo_url: '',
     commission_slug: 'software',
     stage: 'Pruebas',
     progress_pct: 90,
@@ -506,9 +546,12 @@ const SEED_MILESTONES: Milestone[] = [
     date_str: 'Noviembre 2024',
     title: 'Nacimiento de CienciaLink Bolivia',
     description: 'Consolidación del núcleo fundador de estudiantes, docentes e ingenieros apasionados por democratizar la educación científica en el país.',
+    author: 'Comité Fundador CienciaLink',
+    content:
+      'En noviembre de 2024, un grupo de 15 estudiantes universitarios, docentes e ingenieros bolivianos decidió unir esfuerzos para cerrar la brecha entre la teoría académica y la práctica tecnológica real.\n\n## El origen de una comunidad en movimiento\nCienciaLink Bolivia nació con una convicción clara: la ciencia y la tecnología no deben quedarse encerradas en aulas ni laboratorios inaccesibles. Desde el primer encuentro se definió una estructura abierta, colaborativa y orientada a proyectos tangibles.\n\n## Primeros pasos y visión\nDurante los primeros meses se diseñó el plan de comisiones técnicas, el enfoque pedagógico práctico con kits accesibles y la hoja de ruta para articular universidades, colegios y talento joven en todo el país.',
     category: 'Logro',
     impact_metric: '15 Pioneros Fundadores',
-    image_url: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=600',
+    image_url: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=900',
   },
   {
     id: 2,
@@ -516,9 +559,12 @@ const SEED_MILESTONES: Milestone[] = [
     date_str: 'Mayo 2025',
     title: 'Primera Semana STEM Bolivia',
     description: 'Jornada nacional de talleres prácticos de robótica, electrónica, diseño 3D e inteligencia artificial para jóvenes escolares.',
+    author: 'Lic. Gabriela Paz',
+    content:
+      'Durante cinco días consecutivos en mayo de 2025, más de 600 estudiantes de secundaria y primeros semestres universitarios participaron en la Primera Semana STEM organizada por CienciaLink Bolivia.\n\n## Talleres prácticos y prototipado en vivo\nCada jornada combinó sesiones de electrónica básica con Arduino, modelado 3D, introducción a inteligencia artificial y demostraciones de robótica móvil. Los participantes armaron y programaron sus propios circuitos desde cero.\n\n## Impacto en la comunidad educativa\nDocentes y padres de familia destacaron el formato práctico y cercano de las sesiones, consolidando la demanda por ciclos formativos continuos y clubes tecnológicos escolares.',
     category: 'Evento',
     impact_metric: '+600 Estudiantes',
-    image_url: 'https://images.unsplash.com/photo-1511578314322-379afb476865?w=600',
+    image_url: 'https://images.unsplash.com/photo-1511578314322-379afb476865?w=900',
   },
   {
     id: 3,
@@ -526,9 +572,12 @@ const SEED_MILESTONES: Milestone[] = [
     date_str: 'Agosto 2025',
     title: 'Convenio con Fundación Patiño y UMSA',
     description: 'Acuerdos de cooperación académica para facilitación de espacios de laboratorio, mentores y certámenes formativos.',
+    author: 'MSc. Roberto Mendoza',
+    content:
+      'En agosto de 2025 se formalizaron alianzas estratégicas clave con espacios culturales y académicos de referencia en Bolivia, fortaleciendo la capacidad operativa y formativa de nuestras comisiones.\n\n## Espacios y mentoría especializada\nGracias a esta cooperación, los equipos de robótica, IoT e inteligencia artificial accedieron a ambientes equipados para prácticas presenciales, charlas magistrales y revisión técnica de proyectos.\n\n## Proyección institucional\nEstos acuerdos sentaron las bases para certámenes interdepartamentales y para la apertura del Repositorio Científico abierto de CienciaLink Bolivia.',
     category: 'Convenio',
     impact_metric: '2 Convenios Clave',
-    image_url: 'https://images.unsplash.com/photo-1521737711867-e3b97375f902?w=600',
+    image_url: 'https://images.unsplash.com/photo-1521737711867-e3b97375f902?w=900',
   },
   {
     id: 4,
@@ -536,9 +585,12 @@ const SEED_MILESTONES: Milestone[] = [
     date_str: 'Enero 2026',
     title: 'Lanzamiento del Torneo LINKUP & Alianza MakerLink',
     description: 'Certamen interdepartamental de prototipado tecnológico y articulación con MakerLink para manufactura y fabricación aditiva.',
+    author: 'Ing. Carlos Mamani',
+    content:
+      'El inicio de 2026 marcó un punto de inflexión para la comunidad con el lanzamiento del Torneo LINKUP y la articulación oficial con nuestra startup aliada de manufactura digital, MakerLink.\n\n## 40 equipos resolviendo desafíos reales\nEstudiantes de distintas regiones presentaron prototipos funcionales en robótica autónoma, sensórica ambiental IoT e inteligencia artificial aplicada, acompañados por mentores de las 8 Comisiones Tecnológicas.\n\n## Del diseño digital a la fabricación real\nLa alianza con MakerLink permitió a los equipos fabricar chasis en corte láser e impresión 3D industrial, elevando la calidad de los prototipos presentados y acercando a los jóvenes a procesos reales de ingeniería.',
     category: 'Evento',
     impact_metric: '40 Equipos Competidores',
-    image_url: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=600',
+    image_url: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=900',
   },
 ]
 
@@ -627,11 +679,32 @@ class DataStore {
           commission_wall_posts: parsed.commission_wall_posts ?? fallback.commission_wall_posts,
           courses: parsed.courses ?? fallback.courses,
           recorded_classes: parsed.recorded_classes ?? fallback.recorded_classes,
-          projects: parsed.projects ?? fallback.projects,
+          projects: parsed.projects?.length
+            ? parsed.projects.map((p) => {
+                const seed = SEED_PROJECTS.find((s) => s.id === p.id)
+                return {
+                  ...p,
+                  full_description: p.full_description || seed?.full_description || '',
+                  objectives: p.objectives?.length ? p.objectives : seed?.objectives || [],
+                  team_members: p.team_members || seed?.team_members || '',
+                  repository_url: p.repository_url ?? seed?.repository_url ?? '',
+                  demo_url: p.demo_url ?? seed?.demo_url ?? '',
+                }
+              })
+            : fallback.projects,
           scientific_papers: parsed.scientific_papers ?? fallback.scientific_papers,
           enrollments: parsed.enrollments ?? fallback.enrollments,
           newsletter_subscribers: parsed.newsletter_subscribers ?? fallback.newsletter_subscribers,
-          milestones: parsed.milestones?.length ? parsed.milestones : fallback.milestones,
+          milestones: parsed.milestones?.length
+            ? parsed.milestones.map((m) => {
+                const seed = SEED_MILESTONES.find((s) => s.id === m.id)
+                return {
+                  ...m,
+                  author: m.author || seed?.author || 'Equipo CienciaLink Bolivia',
+                  content: m.content || seed?.content || '',
+                }
+              })
+            : fallback.milestones,
         }
       }
       const initial = createInitialLocalDb()
@@ -756,6 +829,11 @@ class DataStore {
           id serial primary key,
           title text not null,
           description text not null,
+          full_description text default '',
+          objectives text[] default '{}',
+          team_members text default '',
+          repository_url text default '',
+          demo_url text default '',
           commission_slug text,
           stage text not null,
           progress_pct integer default 0,
@@ -764,6 +842,11 @@ class DataStore {
           tags text[] default '{}',
           created_at timestamp with time zone default now()
         );
+        alter table projects add column if not exists full_description text default '';
+        alter table projects add column if not exists objectives text[] default '{}';
+        alter table projects add column if not exists team_members text default '';
+        alter table projects add column if not exists repository_url text default '';
+        alter table projects add column if not exists demo_url text default '';
 
         create table if not exists enrollments (
           id serial primary key,
@@ -789,11 +872,15 @@ class DataStore {
           date_str text not null,
           title text not null,
           description text not null,
+          content text default '',
+          author text default 'Equipo CienciaLink Bolivia',
           category text not null,
           impact_metric text,
           image_url text,
           created_at timestamp with time zone default now()
         );
+        alter table milestones add column if not exists content text default '';
+        alter table milestones add column if not exists author text default 'Equipo CienciaLink Bolivia';
       `)
 
       const commCount = await this.pgPool.query('select count(*) from commissions')
@@ -833,9 +920,23 @@ class DataStore {
       if (parseInt(projectsCount.rows[0].count, 10) === 0) {
         for (const p of SEED_PROJECTS) {
           await this.pgPool.query(
-            `insert into projects (title, description, commission_slug, stage, progress_pct, image_url, leader, tags)
-             values ($1,$2,$3,$4,$5,$6,$7,$8)`,
-            [p.title, p.description, p.commission_slug, p.stage, p.progress_pct, p.image_url, p.leader, p.tags]
+            `insert into projects (title, description, full_description, objectives, team_members, repository_url, demo_url, commission_slug, stage, progress_pct, image_url, leader, tags)
+             values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+            [
+              p.title,
+              p.description,
+              p.full_description || '',
+              p.objectives || [],
+              p.team_members || '',
+              p.repository_url || '',
+              p.demo_url || '',
+              p.commission_slug,
+              p.stage,
+              p.progress_pct,
+              p.image_url,
+              p.leader,
+              p.tags,
+            ]
           )
         }
       }
@@ -866,9 +967,9 @@ class DataStore {
       if (parseInt(milestonesCount.rows[0].count, 10) === 0) {
         for (const m of SEED_MILESTONES) {
           await this.pgPool.query(
-            `insert into milestones (year, date_str, title, description, category, impact_metric, image_url)
-             values ($1,$2,$3,$4,$5,$6,$7)`,
-            [m.year, m.date_str, m.title, m.description, m.category, m.impact_metric || '', m.image_url || '']
+            `insert into milestones (year, date_str, title, description, content, author, category, impact_metric, image_url)
+             values ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+            [m.year, m.date_str, m.title, m.description, m.content || '', m.author || 'Equipo CienciaLink Bolivia', m.category, m.impact_metric || '', m.image_url || '']
           )
         }
       }
@@ -1286,15 +1387,34 @@ class DataStore {
   async createProject(input: Omit<Project, 'id' | 'created_at'>): Promise<Project> {
     if (this.pgPool) {
       const res = await this.pgPool.query(
-        `insert into projects (title, description, commission_slug, stage, progress_pct, image_url, leader, tags)
-         values ($1,$2,$3,$4,$5,$6,$7,$8) returning *`,
-        [input.title, input.description, input.commission_slug, input.stage, Number(input.progress_pct) || 0, input.image_url, input.leader, input.tags || []]
+        `insert into projects (title, description, full_description, objectives, team_members, repository_url, demo_url, commission_slug, stage, progress_pct, image_url, leader, tags)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) returning *`,
+        [
+          input.title,
+          input.description,
+          input.full_description || '',
+          input.objectives || [],
+          input.team_members || '',
+          input.repository_url || '',
+          input.demo_url || '',
+          input.commission_slug,
+          input.stage,
+          Number(input.progress_pct) || 0,
+          input.image_url,
+          input.leader,
+          input.tags || [],
+        ]
       )
       return res.rows[0]
     }
     const created: Project = {
       ...input,
       id: this.nextId(this.localDb.projects),
+      full_description: input.full_description || '',
+      objectives: input.objectives || [],
+      team_members: input.team_members || '',
+      repository_url: input.repository_url || '',
+      demo_url: input.demo_url || '',
       progress_pct: Number(input.progress_pct) || 0,
       tags: input.tags || [],
       created_at: new Date().toISOString(),
@@ -1310,11 +1430,16 @@ class DataStore {
       const c = curRes.rows[0]
       if (!c) return null
       const res = await this.pgPool.query(
-        `update projects set title=$1, description=$2, commission_slug=$3, stage=$4, progress_pct=$5, image_url=$6, leader=$7, tags=$8
-         where id=$9 returning *`,
+        `update projects set title=$1, description=$2, full_description=$3, objectives=$4, team_members=$5, repository_url=$6, demo_url=$7, commission_slug=$8, stage=$9, progress_pct=$10, image_url=$11, leader=$12, tags=$13
+         where id=$14 returning *`,
         [
           patch.title ?? c.title,
           patch.description ?? c.description,
+          patch.full_description ?? c.full_description ?? '',
+          patch.objectives ?? c.objectives ?? [],
+          patch.team_members ?? c.team_members ?? '',
+          patch.repository_url ?? c.repository_url ?? '',
+          patch.demo_url ?? c.demo_url ?? '',
           patch.commission_slug ?? c.commission_slug,
           patch.stage ?? c.stage,
           patch.progress_pct !== undefined ? Number(patch.progress_pct) : c.progress_pct,
@@ -1514,10 +1639,93 @@ class DataStore {
   // ==================== MILESTONES ====================
   async getMilestones(): Promise<Milestone[]> {
     if (this.pgPool) {
-      const res = await this.pgPool.query('select * from milestones order by id asc')
+      const res = await this.pgPool.query('select * from milestones order by year desc, id desc')
       return res.rows
     }
-    return [...this.localDb.milestones].sort((a, b) => a.id - b.id)
+    return [...this.localDb.milestones].sort((a, b) => b.year.localeCompare(a.year) || b.id - a.id)
+  }
+
+  async getMilestoneById(id: number): Promise<Milestone | null> {
+    if (this.pgPool) {
+      const res = await this.pgPool.query('select * from milestones where id = $1', [id])
+      return res.rows[0] || null
+    }
+    return this.localDb.milestones.find((m) => m.id === id) || null
+  }
+
+  async createMilestone(input: Omit<Milestone, 'id' | 'created_at'>): Promise<Milestone> {
+    if (this.pgPool) {
+      const res = await this.pgPool.query(
+        `insert into milestones (year, date_str, title, description, content, author, category, impact_metric, image_url)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning *`,
+        [
+          input.year,
+          input.date_str,
+          input.title,
+          input.description,
+          input.content || '',
+          input.author || 'Equipo CienciaLink Bolivia',
+          input.category,
+          input.impact_metric || '',
+          input.image_url || '',
+        ]
+      )
+      return res.rows[0]
+    }
+    const created: Milestone = {
+      ...input,
+      id: this.nextId(this.localDb.milestones),
+      content: input.content || '',
+      author: input.author || 'Equipo CienciaLink Bolivia',
+      created_at: new Date().toISOString(),
+    }
+    this.localDb.milestones.push(created)
+    this.saveLocalDb()
+    return created
+  }
+
+  async updateMilestone(id: number, patch: Partial<Milestone>): Promise<Milestone | null> {
+    if (this.pgPool) {
+      const curRes = await this.pgPool.query('select * from milestones where id = $1', [id])
+      const c = curRes.rows[0]
+      if (!c) return null
+      const res = await this.pgPool.query(
+        `update milestones set year=$1, date_str=$2, title=$3, description=$4, content=$5, author=$6, category=$7, impact_metric=$8, image_url=$9
+         where id=$10 returning *`,
+        [
+          patch.year ?? c.year,
+          patch.date_str ?? c.date_str,
+          patch.title ?? c.title,
+          patch.description ?? c.description,
+          patch.content ?? c.content,
+          patch.author ?? c.author,
+          patch.category ?? c.category,
+          patch.impact_metric ?? c.impact_metric,
+          patch.image_url ?? c.image_url,
+          id,
+        ]
+      )
+      return res.rows[0]
+    }
+    const idx = this.localDb.milestones.findIndex((m) => m.id === id)
+    if (idx === -1) return null
+    this.localDb.milestones[idx] = { ...this.localDb.milestones[idx], ...patch, id }
+    this.saveLocalDb()
+    return this.localDb.milestones[idx]
+  }
+
+  async deleteMilestone(id: number): Promise<boolean> {
+    if (this.pgPool) {
+      const res = await this.pgPool.query('delete from milestones where id = $1', [id])
+      return (res.rowCount ?? 0) > 0
+    }
+    const before = this.localDb.milestones.length
+    this.localDb.milestones = this.localDb.milestones.filter((m) => m.id !== id)
+    if (this.localDb.milestones.length !== before) {
+      this.saveLocalDb()
+      return true
+    }
+    return false
   }
 
   // ==================== NEWSLETTER ====================

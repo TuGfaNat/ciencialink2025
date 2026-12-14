@@ -12,13 +12,13 @@ interface CourseCardProps {
 
 export const CourseCard = ({ id, title, description, image, price, badges }: CourseCardProps) => {
   return (
-    <Box maxW="sm" borderWidth="1px" borderRadius="lg" overflow="hidden" bg="white" boxShadow="md" transition="transform 0.2s" _hover={{ transform: 'translateY(-5px)', boxShadow: 'lg' }}>
+    <Box w="full" borderWidth="1px" borderRadius="lg" overflow="hidden" bg="white" boxShadow="md" transition="transform 0.2s" _hover={{ transform: 'translateY(-5px)', boxShadow: 'lg' }}>
       <Image src={image} alt={title} h="200px" w="100%" objectFit="cover" />
 
-      <Box p="6">
-        <Box display="flex" alignItems="baseline">
+      <Box p={{ base: 4, md: 6 }}>
+        <Box display="flex" alignItems="center" flexWrap="wrap" gap={1.5} mb={2}>
           {badges?.map((badge, index) => (
-            <Badge borderRadius="full" px="2" colorScheme="brand" mr="2" key={index}>
+            <Badge borderRadius="full" px="2" colorScheme="brand" key={index}>
               {badge}
             </Badge>
           ))}

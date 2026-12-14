@@ -57,12 +57,12 @@ const About = () => {
   return (
     <Box pb={20}>
       {/* Hero Institucional */}
-      <Box bg="#132F42" color="white" py={{ base: 14, md: 20 }} textAlign="center" px={4}>
-        <Container maxW="container.lg">
+      <Box bg="#132F42" color="white" py={{ base: 10, md: 20 }} textAlign="center">
+        <Container maxW="container.lg" px={{ base: 4, md: 6 }}>
           <Badge bg="#F80034" color="white" px={3} py={1} borderRadius="full" mb={4} textTransform="uppercase">
             Identidad Institucional Oficial
           </Badge>
-          <Heading size="2xl" mb={6} fontWeight="800">
+          <Heading size={{ base: 'xl', md: '2xl' }} mb={4} fontWeight="800">
             Quiénes Somos
           </Heading>
           <Text fontSize={{ base: 'lg', md: 'xl' }} color="gray.200" maxW="3xl" mx="auto" lineHeight="tall">

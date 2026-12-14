@@ -1,4 +1,5 @@
 import {
+  Box,
   Modal,
   ModalOverlay,
   ModalContent,
@@ -14,7 +15,8 @@ import {
   Text,
   useToast,
   Select,
-  HStack
+  HStack,
+  Stack,
 } from '@chakra-ui/react'
 import { useState } from 'react'
 import { PurchaseData } from '../services/kitService'
@@ -71,7 +73,7 @@ const PurchaseModal = ({ isOpen, onClose, itemTitle, itemPrice, onSubmit }: Purc
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose}>
+    <Modal isOpen={isOpen} onClose={onClose} isCentered scrollBehavior="inside">
       <ModalOverlay />
       <ModalContent>
         <ModalHeader>Comprar {itemTitle}</ModalHeader>
@@ -82,7 +84,7 @@ const PurchaseModal = ({ isOpen, onClose, itemTitle, itemPrice, onSubmit }: Purc
               <Text fontWeight="bold" color="brand.600">Precio: {itemPrice}</Text>
               
               <FormControl isRequired>
-                <FormLabel>Nombre Completo</FormLabel>
+                <FormLabel fontSize="sm">Nombre Completo</FormLabel>
                 <Input 
                   name="name" 
                   value={formData.name} 
@@ -92,7 +94,7 @@ const PurchaseModal = ({ isOpen, onClose, itemTitle, itemPrice, onSubmit }: Purc
               </FormControl>
 
               <FormControl isRequired>
-                <FormLabel>Correo Electrónico</FormLabel>
+                <FormLabel fontSize="sm">Correo Electrónico</FormLabel>
                 <Input 
                   name="email" 
                   type="email" 
@@ -103,23 +105,27 @@ const PurchaseModal = ({ isOpen, onClose, itemTitle, itemPrice, onSubmit }: Purc
               </FormControl>
 
               <FormControl isRequired>
-                <FormLabel>Teléfono / WhatsApp</FormLabel>
-                <HStack>
-                  <Select 
-                    name="countryCode" 
-                    w="120px" 
-                    value={formData.countryCode} 
-                    onChange={handleChange}
-                  >
-                    <option value="+591">🇧🇴 +591</option>
-                    <option value="+51">🇵🇪 +51</option>
-                    <option value="+56">🇨🇱 +56</option>
-                    <option value="+54">🇦🇷 +54</option>
-                    <option value="+55">🇧🇷 +55</option>
-                    <option value="+1">🇺🇸 +1</option>
-                    <option value="+34">🇪🇸 +34</option>
-                  </Select>
+                <FormLabel fontSize="sm">Teléfono / WhatsApp</FormLabel>
+                <HStack spacing={2} align="stretch">
+                  <Box w="124px" flexShrink={0}>
+                    <Select 
+                      name="countryCode" 
+                      w="full" 
+                      value={formData.countryCode} 
+                      onChange={handleChange}
+                    >
+                      <option value="+591">🇧🇴 +591</option>
+                      <option value="+51">🇵🇪 +51</option>
+                      <option value="+56">🇨🇱 +56</option>
+                      <option value="+54">🇦🇷 +54</option>
+                      <option value="+55">🇧🇷 +55</option>
+                      <option value="+1">🇺🇸 +1</option>
+                      <option value="+34">🇪🇸 +34</option>
+                    </Select>
+                  </Box>
                   <Input 
+                    flex={1}
+                    minW={0}
                     name="phone" 
                     value={formData.phone} 
                     onChange={handleChange} 
@@ -129,7 +135,7 @@ const PurchaseModal = ({ isOpen, onClose, itemTitle, itemPrice, onSubmit }: Purc
               </FormControl>
 
               <FormControl>
-                <FormLabel>Dirección de Envío (Opcional)</FormLabel>
+                <FormLabel fontSize="sm">Dirección de Envío (Opcional)</FormLabel>
                 <Input 
                   name="address" 
                   value={formData.address} 
@@ -141,12 +147,14 @@ const PurchaseModal = ({ isOpen, onClose, itemTitle, itemPrice, onSubmit }: Purc
           </ModalBody>
 
           <ModalFooter>
-            <Button variant="ghost" mr={3} onClick={onClose}>
-              Cancelar
-            </Button>
-            <Button colorScheme="brand" type="submit" isLoading={loading}>
-              Confirmar Compra
-            </Button>
+            <Stack direction={{ base: 'column', sm: 'row-reverse' }} spacing={3} w="full">
+              <Button colorScheme="brand" type="submit" w={{ base: 'full', sm: 'auto' }} isLoading={loading}>
+                Confirmar Compra
+              </Button>
+              <Button variant="outline" w={{ base: 'full', sm: 'auto' }} onClick={onClose}>
+                Cancelar
+              </Button>
+            </Stack>
           </ModalFooter>
         </form>
       </ModalContent>

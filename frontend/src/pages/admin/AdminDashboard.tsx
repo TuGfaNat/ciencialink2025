@@ -35,6 +35,7 @@ import {
   Menu,
   PlayCircle,
   Eye,
+  Newspaper,
   type LucideIcon,
 } from 'lucide-react'
 import { Link as RouterLink } from 'react-router-dom'
@@ -45,6 +46,7 @@ import CoursesManager from './CoursesManager'
 import {
   CommissionsManager,
   EnrollmentsManager,
+  MilestonesManager,
   PapersManager,
   ProjectsManager,
 } from './ContentManagers'
@@ -60,6 +62,7 @@ import { Course, CourseService } from '../../services/courseService'
 import { RecordedClass } from '../../services/recordedClassService'
 import { Project, ProjectService } from '../../services/projectService'
 import { ScientificPaper, ScientificPaperService } from '../../services/scientificPaperService'
+import { Milestone, MilestoneService } from '../../services/milestoneService'
 
 type AdminSection =
   | 'overview'
@@ -68,6 +71,7 @@ type AdminSection =
   | 'commissions'
   | 'projects'
   | 'papers'
+  | 'milestones'
   | 'enrollments'
 
 const NAV_ITEMS: { id: AdminSection; label: string; icon: LucideIcon }[] = [
@@ -77,6 +81,7 @@ const NAV_ITEMS: { id: AdminSection; label: string; icon: LucideIcon }[] = [
   { id: 'commissions', label: '8 Comisiones', icon: Layers },
   { id: 'projects', label: 'Proyectos', icon: FolderGit2 },
   { id: 'papers', label: 'Repositorio Papers', icon: FileText },
+  { id: 'milestones', label: 'Memorias & Blog', icon: Newspaper },
   { id: 'enrollments', label: 'Inscripciones & Leads', icon: Users },
 ]
 
@@ -92,6 +97,7 @@ const AdminDashboard = () => {
   const [classes, setClasses] = useState<RecordedClass[]>([])
   const [projects, setProjects] = useState<Project[]>([])
   const [papers, setPapers] = useState<ScientificPaper[]>([])
+  const [milestones, setMilestones] = useState<Milestone[]>([])
   const [enrollments, setEnrollments] = useState<AdminEnrollment[]>([])
   const [subscribers, setSubscribers] = useState<NewsletterSubscriber[]>([])
 
@@ -121,7 +127,7 @@ const AdminDashboard = () => {
     setLoadingData(true)
     try {
       const scopeSlug = user.role === 'coordinator' ? user.commission_slug || undefined : undefined
-      const [statsData, commData, courseData, classData, projData, paperData, enrollData, subData] =
+      const [statsData, commData, courseData, classData, projData, paperData, milestoneData, enrollData, subData] =
         await Promise.all([
           AdminService.getStats(),
           CommissionService.getAll(),
@@ -129,6 +135,7 @@ const AdminDashboard = () => {
           AdminService.getRecordedClasses({ commissionSlug: scopeSlug }),
           scopeSlug ? ProjectService.getByCommission(scopeSlug) : ProjectService.getAll(),
           scopeSlug ? ScientificPaperService.getByCommission(scopeSlug) : ScientificPaperService.getAll(),
+          MilestoneService.getAll(),
           AdminService.getEnrollments(),
           AdminService.getNewsletterSubscribers(),
         ])
@@ -138,6 +145,7 @@ const AdminDashboard = () => {
       setClasses(classData)
       setProjects(projData)
       setPapers(paperData)
+      setMilestones(milestoneData)
       setEnrollments(enrollData)
       setSubscribers(subData)
     } finally {
@@ -399,6 +407,9 @@ const AdminDashboard = () => {
                       <Button variant="outline" colorScheme="blue" leftIcon={<BookOpen size={17} />} onClick={() => setSection('courses')}>
                         Crear / Editar Cursos de Comisiones
                       </Button>
+                      <Button variant="outline" colorScheme="teal" leftIcon={<Newspaper size={17} />} onClick={() => setSection('milestones')}>
+                        Publicar Memoria Institucional / Blog
+                      </Button>
                       <Button variant="outline" colorScheme="purple" leftIcon={<Users size={17} />} onClick={() => setSection('enrollments')}>
                         Revisar Inscripciones ({stats?.pending_enrollments ?? 0} pendientes)
                       </Button>
@@ -465,6 +476,12 @@ const AdminDashboard = () => {
               user={user}
               commissions={commissions}
               papers={papers}
+              onRefresh={loadAllData}
+            />
+          ) : section === 'milestones' ? (
+            <MilestonesManager
+              user={user}
+              milestones={milestones}
               onRefresh={loadAllData}
             />
           ) : (

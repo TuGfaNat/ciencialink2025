@@ -70,19 +70,19 @@ const CourseDetails = () => {
   return (
     <Box>
       {/* Hero */}
-      <Box bg="brand.900" color="white" py={20}>
-        <Container maxW="container.xl">
-          <SimpleGrid columns={{ base: 1, md: 2 }} spacing={10} alignItems="center">
-            <VStack align="flex-start" spacing={6}>
-              <Badge colorScheme="green" fontSize="md" px={3} py={1} borderRadius="full">Inscripciones Abiertas</Badge>
-              <Heading size="2xl">{course.title}</Heading>
-              <Text fontSize="xl" color="gray.300">
+      <Box bg="brand.900" color="white" py={{ base: 10, md: 16 }}>
+        <Container maxW="container.xl" px={{ base: 4, md: 6 }}>
+          <SimpleGrid columns={{ base: 1, md: 2 }} spacing={{ base: 8, md: 10 }} alignItems="center">
+            <VStack align="flex-start" spacing={{ base: 4, md: 6 }}>
+              <Badge colorScheme="green" fontSize={{ base: 'xs', md: 'md' }} px={3} py={1} borderRadius="full">Inscripciones Abiertas</Badge>
+              <Heading size={{ base: 'xl', md: '2xl' }}>{course.title}</Heading>
+              <Text fontSize={{ base: 'md', md: 'xl' }} color="gray.300">
                 {course.description}
               </Text>
-              <Stack direction="row" spacing={6} color="brand.200">
-                <Flex align="center"><Clock size={20} style={{ marginRight: '8px' }} /> {course.duration}</Flex>
-                <Flex align="center"><Video size={20} style={{ marginRight: '8px' }} /> {course.modality}</Flex>
-                <Flex align="center"><Calendar size={20} style={{ marginRight: '8px' }} /> {course.schedule}</Flex>
+              <Stack direction="row" spacing={4} flexWrap="wrap" color="brand.200" fontSize={{ base: 'sm', md: 'md' }}>
+                <Flex align="center"><Clock size={18} style={{ marginRight: '8px', flexShrink: 0 }} /> {course.duration}</Flex>
+                <Flex align="center"><Video size={18} style={{ marginRight: '8px', flexShrink: 0 }} /> {course.modality}</Flex>
+                <Flex align="center"><Calendar size={18} style={{ marginRight: '8px', flexShrink: 0 }} /> {course.schedule}</Flex>
               </Stack>
             </VStack>
             <Box>
@@ -218,32 +218,35 @@ const CourseDetails = () => {
       </Container>
 
       {/* Enrollment Modal */}
-      <Modal isOpen={isOpen} onClose={onClose}>
+      <Modal isOpen={isOpen} onClose={onClose} isCentered scrollBehavior="inside">
         <ModalOverlay />
         <ModalContent>
           <ModalHeader>Inscripción al Curso</ModalHeader>
           <ModalCloseButton />
-          <ModalBody pb={6}>
-            <Text mb={4} color="gray.600">Completa tus datos para reservar tu cupo en <strong>{course.title}</strong>.</Text>
-            
+          <ModalBody pb={4}>
+            <Text mb={4} fontSize={{ base: 'sm', md: 'md' }} color="gray.600">
+              Completa tus datos para reservar tu cupo en <strong>{course.title}</strong>.
+            </Text>
+
             <FormControl mb={4} isRequired>
-              <FormLabel>Nombre Completo</FormLabel>
-              <Input placeholder="Ej. Juan Perez" value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} />
+              <FormLabel fontSize="sm">Nombre Completo</FormLabel>
+              <Input placeholder="Ej. Juan Perez" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} />
             </FormControl>
 
             <FormControl mb={4} isRequired>
-              <FormLabel>Correo Electrónico</FormLabel>
-              <Input type="email" placeholder="ejemplo@correo.com" value={formData.email} onChange={(e) => setFormData({...formData, email: e.target.value})} />
+              <FormLabel fontSize="sm">Correo Electrónico</FormLabel>
+              <Input type="email" placeholder="ejemplo@correo.com" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} />
             </FormControl>
 
-            <FormControl mb={4} isRequired>
-              <FormLabel>Teléfono / WhatsApp</FormLabel>
-              <HStack>
-                <Select
-                  w="120px"
-                  value={formData.countryCode}
-                  onChange={(e) => setFormData({ ...formData, countryCode: e.target.value })}
-                >
+            <FormControl mb={2} isRequired>
+              <FormLabel fontSize="sm">Teléfono / WhatsApp</FormLabel>
+              <HStack spacing={2} align="stretch">
+                <Box w="124px" flexShrink={0}>
+                  <Select
+                    w="full"
+                    value={formData.countryCode}
+                    onChange={(e) => setFormData({ ...formData, countryCode: e.target.value })}
+                  >
                     <option value="+591">🇧🇴 +591</option>
                     <option value="+51">🇵🇪 +51</option>
                     <option value="+56">🇨🇱 +56</option>
@@ -251,17 +254,22 @@ const CourseDetails = () => {
                     <option value="+55">🇧🇷 +55</option>
                     <option value="+1">🇺🇸 +1</option>
                     <option value="+34">🇪🇸 +34</option>
-                </Select>
-                <Input placeholder="Ej. 77712345" value={formData.phone} onChange={(e) => setFormData({...formData, phone: e.target.value})} />
+                  </Select>
+                </Box>
+                <Input flex={1} minW={0} placeholder="Ej. 77712345" value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} />
               </HStack>
             </FormControl>
           </ModalBody>
 
-          <ModalFooter>
-            <Button colorScheme="brand" mr={3} onClick={handleEnroll} isLoading={submitting}>
-              Confirmar Inscripción
-            </Button>
-            <Button onClick={onClose}>Cancelar</Button>
+          <ModalFooter pt={2}>
+            <Stack direction={{ base: 'column', sm: 'row-reverse' }} spacing={3} w="full">
+              <Button colorScheme="brand" w={{ base: 'full', sm: 'auto' }} onClick={handleEnroll} isLoading={submitting}>
+                Confirmar Inscripción
+              </Button>
+              <Button variant="outline" w={{ base: 'full', sm: 'auto' }} onClick={onClose}>
+                Cancelar
+              </Button>
+            </Stack>
           </ModalFooter>
         </ModalContent>
       </Modal>

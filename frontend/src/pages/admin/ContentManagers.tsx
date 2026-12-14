@@ -35,10 +35,12 @@ import {
   useToast,
   Progress,
 } from '@chakra-ui/react'
-import { Edit2, Plus, Trash2 } from 'lucide-react'
+import { Edit2, ExternalLink, Plus, Trash2 } from 'lucide-react'
+import { Link as RouterLink } from 'react-router-dom'
 import { Commission } from '../../services/commissionService'
 import { Project } from '../../services/projectService'
 import { ScientificPaper } from '../../services/scientificPaperService'
+import { Milestone } from '../../services/milestoneService'
 import {
   AdminEnrollment,
   AdminService,
@@ -128,7 +130,7 @@ export const CommissionsManager = ({
         ))}
       </SimpleGrid>
 
-      <Modal isOpen={Boolean(editing)} onClose={() => setEditing(null)} size="lg">
+      <Modal isOpen={Boolean(editing)} onClose={() => setEditing(null)} size="lg" isCentered scrollBehavior="inside">
         <ModalOverlay />
         <ModalContent>
           <ModalHeader>Editar Comisión: {editing?.short_name}</ModalHeader>
@@ -151,7 +153,7 @@ export const CommissionsManager = ({
                     onChange={(e) => setEditing({ ...editing, description: e.target.value })}
                   />
                 </FormControl>
-                <SimpleGrid columns={2} spacing={4} w="full">
+                <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={4} w="full">
                   <FormControl>
                     <FormLabel fontSize="sm">Coordinador/a</FormLabel>
                     <Input
@@ -167,7 +169,7 @@ export const CommissionsManager = ({
                     />
                   </FormControl>
                 </SimpleGrid>
-                <SimpleGrid columns={2} spacing={4} w="full">
+                <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={4} w="full">
                   <FormControl>
                     <FormLabel fontSize="sm">Miembros</FormLabel>
                     <Input
@@ -228,6 +230,11 @@ export const ProjectsManager = ({
   const empty = () => ({
     title: '',
     description: '',
+    full_description: '',
+    objectivesText: '',
+    team_members: '',
+    repository_url: '',
+    demo_url: '',
     commission_slug: lockedSlug || commissions[0]?.slug || 'ia',
     stage: 'Desarrollo' as Project['stage'],
     progress_pct: 50,
@@ -249,6 +256,11 @@ export const ProjectsManager = ({
     setForm({
       title: p.title,
       description: p.description,
+      full_description: p.full_description || '',
+      objectivesText: (p.objectives || []).join('\n'),
+      team_members: p.team_members || '',
+      repository_url: p.repository_url || '',
+      demo_url: p.demo_url || '',
       commission_slug: p.commission_slug,
       stage: p.stage,
       progress_pct: p.progress_pct,
@@ -266,6 +278,11 @@ export const ProjectsManager = ({
       const payload = {
         title: form.title,
         description: form.description,
+        full_description: form.full_description,
+        objectives: form.objectivesText.split('\n').map((o) => o.trim()).filter(Boolean),
+        team_members: form.team_members,
+        repository_url: form.repository_url,
+        demo_url: form.demo_url,
         commission_slug: form.commission_slug,
         stage: form.stage,
         progress_pct: Number(form.progress_pct),
@@ -345,7 +362,8 @@ export const ProjectsManager = ({
                         <Text fontSize="xs" fontWeight="700">{p.progress_pct}%</Text>
                       </HStack>
                     </Td>
-                    <Td textAlign="right">
+                    <Td textAlign="right" whiteSpace="nowrap">
+                      <IconButton as={RouterLink} to={`/proyectos/${p.id}`} aria-label="Ver ficha" icon={<ExternalLink size={14} />} size="xs" variant="ghost" colorScheme="blue" />
                       <IconButton aria-label="Editar" icon={<Edit2 size={15} />} size="xs" variant="ghost" onClick={() => openEdit(p)} />
                       <IconButton aria-label="Eliminar" icon={<Trash2 size={15} />} size="xs" colorScheme="red" variant="ghost" onClick={() => handleDelete(p)} />
                     </Td>
@@ -357,7 +375,7 @@ export const ProjectsManager = ({
         </TableContainer>
       </Box>
 
-      <Modal isOpen={isOpen} onClose={onClose} size="lg">
+      <Modal isOpen={isOpen} onClose={onClose} size="lg" isCentered scrollBehavior="inside">
         <ModalOverlay />
         <ModalContent>
           <ModalHeader>{editingId ? 'Editar Proyecto' : 'Nuevo Proyecto'}</ModalHeader>
@@ -375,10 +393,28 @@ export const ProjectsManager = ({
                 <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
               </FormControl>
               <FormControl>
-                <FormLabel fontSize="sm">Descripción</FormLabel>
-                <Textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+                <FormLabel fontSize="sm">Resumen breve (se muestra en la tarjeta)</FormLabel>
+                <Textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
               </FormControl>
-              <SimpleGrid columns={2} spacing={4} w="full">
+              <FormControl>
+                <FormLabel fontSize="sm">Descripción detallada / Documentación (usa &quot;## Subtítulo&quot; para secciones)</FormLabel>
+                <Textarea
+                  rows={5}
+                  placeholder={'Explica el problema, arquitectura técnica y avances del proyecto...\n\n## Metodología\nDetalles técnicos...'}
+                  value={form.full_description}
+                  onChange={(e) => setForm({ ...form, full_description: e.target.value })}
+                />
+              </FormControl>
+              <FormControl>
+                <FormLabel fontSize="sm">Objetivos clave (uno por línea)</FormLabel>
+                <Textarea
+                  rows={3}
+                  placeholder={'Construir el prototipo funcional\nValidar en pruebas de campo\nPublicar documentación abierta'}
+                  value={form.objectivesText}
+                  onChange={(e) => setForm({ ...form, objectivesText: e.target.value })}
+                />
+              </FormControl>
+              <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={4} w="full">
                 <FormControl>
                   <FormLabel fontSize="sm">Etapa</FormLabel>
                   <Select value={form.stage} onChange={(e) => setForm({ ...form, stage: e.target.value as Project['stage'] })}>
@@ -393,10 +429,30 @@ export const ProjectsManager = ({
                   <Input type="number" min={0} max={100} value={form.progress_pct} onChange={(e) => setForm({ ...form, progress_pct: Number(e.target.value) })} />
                 </FormControl>
               </SimpleGrid>
+              <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={4} w="full">
+                <FormControl>
+                  <FormLabel fontSize="sm">Líder del Proyecto</FormLabel>
+                  <Input value={form.leader} onChange={(e) => setForm({ ...form, leader: e.target.value })} />
+                </FormControl>
+                <FormControl>
+                  <FormLabel fontSize="sm">Equipo participante</FormLabel>
+                  <Input placeholder="Ej. 5 estudiantes de Robótica y 3D" value={form.team_members} onChange={(e) => setForm({ ...form, team_members: e.target.value })} />
+                </FormControl>
+              </SimpleGrid>
               <FormControl>
-                <FormLabel fontSize="sm">Líder del Proyecto</FormLabel>
-                <Input value={form.leader} onChange={(e) => setForm({ ...form, leader: e.target.value })} />
+                <FormLabel fontSize="sm">Imagen de portada (URL)</FormLabel>
+                <Input value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} />
               </FormControl>
+              <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={4} w="full">
+                <FormControl>
+                  <FormLabel fontSize="sm">Repositorio / Documentación (URL)</FormLabel>
+                  <Input placeholder="https://github.com/..." value={form.repository_url} onChange={(e) => setForm({ ...form, repository_url: e.target.value })} />
+                </FormControl>
+                <FormControl>
+                  <FormLabel fontSize="sm">Demo / Video (URL)</FormLabel>
+                  <Input placeholder="https://..." value={form.demo_url} onChange={(e) => setForm({ ...form, demo_url: e.target.value })} />
+                </FormControl>
+              </SimpleGrid>
               <FormControl>
                 <FormLabel fontSize="sm">Etiquetas (separadas por coma)</FormLabel>
                 <Input value={form.tagsText} onChange={(e) => setForm({ ...form, tagsText: e.target.value })} />
@@ -566,7 +622,7 @@ export const PapersManager = ({
         </TableContainer>
       </Box>
 
-      <Modal isOpen={isOpen} onClose={onClose} size="lg">
+      <Modal isOpen={isOpen} onClose={onClose} size="lg" isCentered scrollBehavior="inside">
         <ModalOverlay />
         <ModalContent>
           <ModalHeader>{editingId ? 'Editar Artículo' : 'Nuevo Artículo Científico'}</ModalHeader>
@@ -591,7 +647,7 @@ export const PapersManager = ({
                 <FormLabel fontSize="sm">Resumen (Abstract)</FormLabel>
                 <Textarea rows={3} value={form.abstract} onChange={(e) => setForm({ ...form, abstract: e.target.value })} />
               </FormControl>
-              <SimpleGrid columns={2} spacing={4} w="full">
+              <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={4} w="full">
                 <FormControl>
                   <FormLabel fontSize="sm">Categoría</FormLabel>
                   <Input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
@@ -601,7 +657,7 @@ export const PapersManager = ({
                   <Input value={form.published_date} onChange={(e) => setForm({ ...form, published_date: e.target.value })} />
                 </FormControl>
               </SimpleGrid>
-              <SimpleGrid columns={2} spacing={4} w="full">
+              <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={4} w="full">
                 <FormControl>
                   <FormLabel fontSize="sm">DOI (Opcional)</FormLabel>
                   <Input value={form.doi} onChange={(e) => setForm({ ...form, doi: e.target.value })} />
@@ -758,5 +814,318 @@ export const EnrollmentsManager = ({
         </Box>
       </Box>
     </VStack>
+  )
+}
+
+// ============================================================================
+// 5. GESTOR DE MEMORIAS INSTITUCIONALES / BLOG
+// ============================================================================
+export const MilestonesManager = ({
+  user,
+  milestones,
+  onRefresh,
+}: {
+  user: AdminUser
+  milestones: Milestone[]
+  onRefresh: () => Promise<void>
+}) => {
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [saving, setSaving] = useState(false)
+  const { isOpen, onOpen, onClose } = useDisclosure()
+  const toast = useToast()
+
+  const currentYear = String(new Date().getFullYear())
+  const empty = () => ({
+    year: currentYear,
+    date_str: '',
+    title: '',
+    description: '',
+    content: '',
+    author: user.name,
+    category: 'Logro' as Milestone['category'],
+    impact_metric: '',
+    image_url: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=900',
+  })
+
+  const [form, setForm] = useState(empty)
+
+  const openCreate = () => {
+    setEditingId(null)
+    setForm(empty())
+    onOpen()
+  }
+
+  const openEdit = (m: Milestone) => {
+    setEditingId(m.id)
+    setForm({
+      year: m.year,
+      date_str: m.date_str,
+      title: m.title,
+      description: m.description,
+      content: m.content || '',
+      author: m.author || user.name,
+      category: m.category,
+      impact_metric: m.impact_metric || '',
+      image_url: m.image_url || '',
+    })
+    onOpen()
+  }
+
+  const handleSave = async () => {
+    if (!form.title.trim() || !form.description.trim()) {
+      toast({ title: 'Completa título y resumen', status: 'warning' })
+      return
+    }
+    setSaving(true)
+    try {
+      const payload = {
+        ...form,
+        date_str: form.date_str.trim() || form.year,
+      }
+      if (editingId) {
+        await AdminService.updateMilestone(editingId, payload)
+        toast({ title: 'Memoria institucional actualizada', status: 'success' })
+      } else {
+        await AdminService.createMilestone(payload)
+        toast({ title: 'Nueva memoria publicada en el blog y en Inicio', status: 'success' })
+      }
+      onClose()
+      await onRefresh()
+    } catch (err: unknown) {
+      toast({
+        title: 'Error',
+        description: err instanceof Error ? err.message : 'No se pudo guardar la memoria.',
+        status: 'error',
+      })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleDelete = async (m: Milestone) => {
+    if (!window.confirm(`¿Eliminar la memoria "${m.title}"?`)) return
+    try {
+      await AdminService.deleteMilestone(m.id)
+      toast({ title: 'Memoria eliminada', status: 'info' })
+      await onRefresh()
+    } catch (err: unknown) {
+      toast({
+        title: 'Error al eliminar',
+        description: err instanceof Error ? err.message : 'No se pudo eliminar.',
+        status: 'error',
+      })
+    }
+  }
+
+  return (
+    <Box>
+      <Flex justify="space-between" align="center" mb={6} flexWrap="wrap" gap={3}>
+        <Box>
+          <Heading size="lg" color="#132F42">
+            Memorias Institucionales & Blog ({milestones.length})
+          </Heading>
+          <Text fontSize="sm" color="gray.600">
+            Publica hitos, crónicas y novedades: aparecen como fichas en Inicio y como artículos completos en /memorias.
+          </Text>
+        </Box>
+        <HStack spacing={2} flexWrap="wrap">
+          <Button
+            as={RouterLink}
+            to="/memorias"
+            size="sm"
+            variant="outline"
+            colorScheme="blue"
+            rightIcon={<ExternalLink size={14} />}
+          >
+            Ver Blog Público
+          </Button>
+          <Button colorScheme="brand" size="sm" leftIcon={<Plus size={16} />} onClick={openCreate}>
+            Nueva Memoria
+          </Button>
+        </HStack>
+      </Flex>
+
+      <Box bg="white" borderRadius="xl" boxShadow="sm" overflow="hidden">
+        <TableContainer>
+          <Table size="sm">
+            <Thead bg="gray.50">
+              <Tr>
+                <Th>Año / Fecha</Th>
+                <Th>Memoria / Artículo</Th>
+                <Th>Categoría</Th>
+                <Th>Impacto</Th>
+                <Th textAlign="right">Acciones</Th>
+              </Tr>
+            </Thead>
+            <Tbody>
+              {milestones.map((m) => (
+                <Tr key={m.id}>
+                  <Td whiteSpace="nowrap">
+                    <Badge bg="#132F42" color="white" mr={1.5}>{m.year}</Badge>
+                    <Text fontSize="2xs" color="gray.500" mt={0.5}>{m.date_str}</Text>
+                  </Td>
+                  <Td maxW="320px">
+                    <Text fontWeight="700" color="#132F42" noOfLines={1}>{m.title}</Text>
+                    <Text fontSize="xs" color="gray.500" noOfLines={1}>{m.author || 'Equipo CienciaLink'}</Text>
+                  </Td>
+                  <Td>
+                    <Badge colorScheme="blue" fontSize="2xs">{m.category}</Badge>
+                  </Td>
+                  <Td>
+                    {m.impact_metric ? (
+                      <Badge colorScheme="green" fontSize="2xs">{m.impact_metric}</Badge>
+                    ) : (
+                      <Text fontSize="xs" color="gray.400">—</Text>
+                    )}
+                  </Td>
+                  <Td textAlign="right" whiteSpace="nowrap">
+                    <IconButton
+                      as={RouterLink}
+                      to={`/memorias/${m.id}`}
+                      aria-label="Ver artículo"
+                      icon={<ExternalLink size={14} />}
+                      size="xs"
+                      variant="ghost"
+                      colorScheme="blue"
+                    />
+                    <IconButton
+                      aria-label="Editar"
+                      icon={<Edit2 size={15} />}
+                      size="xs"
+                      variant="ghost"
+                      onClick={() => openEdit(m)}
+                    />
+                    <IconButton
+                      aria-label="Eliminar"
+                      icon={<Trash2 size={15} />}
+                      size="xs"
+                      colorScheme="red"
+                      variant="ghost"
+                      onClick={() => handleDelete(m)}
+                    />
+                  </Td>
+                </Tr>
+              ))}
+              {milestones.length === 0 && (
+                <Tr>
+                  <Td colSpan={5} textAlign="center" py={8} color="gray.500">
+                    Aún no hay memorias registradas. Publica la primera entrada del blog institucional.
+                  </Td>
+                </Tr>
+              )}
+            </Tbody>
+          </Table>
+        </TableContainer>
+      </Box>
+
+      <Modal isOpen={isOpen} onClose={onClose} size="xl" isCentered scrollBehavior="inside">
+        <ModalOverlay />
+        <ModalContent>
+          <ModalHeader>{editingId ? 'Editar Memoria Institucional' : 'Nueva Memoria Institucional'}</ModalHeader>
+          <ModalCloseButton />
+          <ModalBody pb={6}>
+            <VStack spacing={4}>
+              <FormControl isRequired>
+                <FormLabel fontSize="sm">Título del hito o artículo</FormLabel>
+                <Input
+                  placeholder="Ej. Torneo Nacional de Robótica LINKUP 2026"
+                  value={form.title}
+                  onChange={(e) => setForm({ ...form, title: e.target.value })}
+                />
+              </FormControl>
+
+              <SimpleGrid columns={{ base: 1, sm: 3 }} spacing={4} w="full">
+                <FormControl isRequired>
+                  <FormLabel fontSize="sm">Año</FormLabel>
+                  <Input
+                    placeholder="2026"
+                    value={form.year}
+                    onChange={(e) => setForm({ ...form, year: e.target.value })}
+                  />
+                </FormControl>
+                <FormControl>
+                  <FormLabel fontSize="sm">Fecha descriptiva</FormLabel>
+                  <Input
+                    placeholder="Diciembre 2026"
+                    value={form.date_str}
+                    onChange={(e) => setForm({ ...form, date_str: e.target.value })}
+                  />
+                </FormControl>
+                <FormControl>
+                  <FormLabel fontSize="sm">Categoría</FormLabel>
+                  <Select
+                    value={form.category}
+                    onChange={(e) => setForm({ ...form, category: e.target.value as Milestone['category'] })}
+                  >
+                    <option value="Evento">Evento</option>
+                    <option value="Convenio">Convenio</option>
+                    <option value="Logro">Logro</option>
+                    <option value="Expansión">Expansión</option>
+                  </Select>
+                </FormControl>
+              </SimpleGrid>
+
+              <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={4} w="full">
+                <FormControl>
+                  <FormLabel fontSize="sm">Métrica de impacto (etiqueta verde)</FormLabel>
+                  <Input
+                    placeholder="Ej. +250 Estudiantes"
+                    value={form.impact_metric}
+                    onChange={(e) => setForm({ ...form, impact_metric: e.target.value })}
+                  />
+                </FormControl>
+                <FormControl>
+                  <FormLabel fontSize="sm">Autor / Responsable</FormLabel>
+                  <Input
+                    placeholder="Equipo CienciaLink Bolivia"
+                    value={form.author}
+                    onChange={(e) => setForm({ ...form, author: e.target.value })}
+                  />
+                </FormControl>
+              </SimpleGrid>
+
+              <FormControl>
+                <FormLabel fontSize="sm">Imagen de portada (URL)</FormLabel>
+                <Input
+                  placeholder="https://images.unsplash.com/..."
+                  value={form.image_url}
+                  onChange={(e) => setForm({ ...form, image_url: e.target.value })}
+                />
+              </FormControl>
+
+              <FormControl isRequired>
+                <FormLabel fontSize="sm">Resumen breve (se muestra en la ficha de Inicio)</FormLabel>
+                <Textarea
+                  rows={2}
+                  placeholder="Resumen corto del hito institucional..."
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                />
+              </FormControl>
+
+              <FormControl>
+                <FormLabel fontSize="sm">
+                  Contenido completo del artículo (usa líneas con &quot;## Subtítulo&quot; para secciones)
+                </FormLabel>
+                <Textarea
+                  rows={7}
+                  placeholder={'Relata el contexto, actividades y resultados de este hito...\n\n## Impacto en la comunidad\nDetalla los logros alcanzados...'}
+                  value={form.content}
+                  onChange={(e) => setForm({ ...form, content: e.target.value })}
+                />
+              </FormControl>
+            </VStack>
+          </ModalBody>
+          <ModalFooter>
+            <Button variant="ghost" mr={3} onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button colorScheme="brand" onClick={handleSave} isLoading={saving}>
+              {editingId ? 'Guardar Cambios' : 'Publicar Memoria'}
+            </Button>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
+    </Box>
   )
 }
