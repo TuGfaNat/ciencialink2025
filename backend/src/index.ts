@@ -10,9 +10,13 @@ import {
   AuthenticatedRequest,
   authenticateAdmin,
   createAdminToken,
+  createViewerToken,
   ensureCommissionScope,
+  getOptionalAdminUser,
+  getOptionalViewerEmail,
   requireAdmin,
 } from './auth'
+import { ClassAccessLevel, RecordedClass, ViewerInfo } from './types'
 
 dotenv.config()
 
@@ -140,18 +144,200 @@ app.post('/api/enrollments', async (req: Request, res: Response) => {
   }
 })
 
-// 4. Clases Grabadas (públicas = solo publicadas, filtrables por comisión y curso)
+// ============================================================================
+// RESOLUCIÓN DE ACCESO A CLASES GRABADAS (Banderas: Miembros / Pagados / Staff)
+// ============================================================================
+const resolveViewerByEmail = async (email: string): Promise<{
+  viewer: ViewerInfo
+  hasRecord: boolean
+  isFlagDisabled: boolean
+}> => {
+  const normalized = email.trim().toLowerCase()
+  const [member, enrollments] = await Promise.all([
+    store.getCommunityMemberByEmail(normalized),
+    store.getEnrollmentsByEmail(normalized),
+  ])
+
+  const paidCourseIds = Array.from(
+    new Set(
+      enrollments
+        .filter((e) => e.status === 'paid' || Boolean(e.has_class_access))
+        .map((e) => Number(e.course_id))
+    )
+  )
+
+  const memberActive = Boolean(member && member.can_watch_classes)
+  const isStaffMember = Boolean(
+    memberActive &&
+      member?.role_label &&
+      /encargad|mentor|coordinad|líder|lider|docente|staff/i.test(member.role_label)
+  )
+
+  if (memberActive) {
+    return {
+      hasRecord: true,
+      isFlagDisabled: false,
+      viewer: {
+        authenticated: true,
+        email: normalized,
+        name: member!.full_name,
+        role_type: 'member',
+        role_label: member!.role_label || 'Miembro de Comunidad',
+        commission_slug: member!.commission_slug ?? null,
+        can_watch_all: isStaffMember && !member!.commission_slug,
+        can_watch_members: true,
+        paid_course_ids: paidCourseIds,
+      },
+    }
+  }
+
+  if (paidCourseIds.length > 0) {
+    return {
+      hasRecord: true,
+      isFlagDisabled: false,
+      viewer: {
+        authenticated: true,
+        email: normalized,
+        name: enrollments[0]?.student_name || normalized,
+        role_type: 'student',
+        role_label: 'Estudiante con Acceso Habilitado',
+        commission_slug: null,
+        can_watch_all: false,
+        can_watch_members: true,
+        paid_course_ids: paidCourseIds,
+      },
+    }
+  }
+
+  const hasRecord = Boolean(member || enrollments.length > 0)
+  return {
+    hasRecord,
+    isFlagDisabled: hasRecord,
+    viewer: {
+      authenticated: false,
+      role_type: 'guest',
+      can_watch_all: false,
+      can_watch_members: false,
+      paid_course_ids: [],
+    },
+  }
+}
+
+const resolveRequestViewer = async (req: Request): Promise<ViewerInfo> => {
+  const adminUser = getOptionalAdminUser(req)
+  if (adminUser) {
+    return {
+      authenticated: true,
+      email: adminUser.email,
+      name: adminUser.name,
+      role_type: adminUser.role === 'superadmin' ? 'admin' : 'coordinator',
+      role_label:
+        adminUser.role === 'superadmin'
+          ? 'Administrador General'
+          : `Coordinador (${adminUser.commission_slug?.toUpperCase()})`,
+      commission_slug: adminUser.commission_slug ?? null,
+      can_watch_all: true,
+      can_watch_members: true,
+      paid_course_ids: [],
+    }
+  }
+
+  const viewerEmail = getOptionalViewerEmail(req)
+  if (viewerEmail) {
+    const resolved = await resolveViewerByEmail(viewerEmail)
+    return resolved.viewer
+  }
+
+  return {
+    authenticated: false,
+    role_type: 'guest',
+    can_watch_all: false,
+    can_watch_members: false,
+    paid_course_ids: [],
+  }
+}
+
+const canViewerWatchClass = (viewer: ViewerInfo, rc: RecordedClass): boolean => {
+  const level: ClassAccessLevel = rc.access_level || 'paid'
+  if (level === 'public') return true
+  if (viewer.role_type === 'admin' || viewer.role_type === 'coordinator' || viewer.can_watch_all) {
+    return true
+  }
+  if (viewer.paid_course_ids.includes(Number(rc.course_id))) {
+    return true
+  }
+  if (level === 'members' && viewer.can_watch_members) {
+    if (!viewer.commission_slug || viewer.commission_slug === rc.commission_slug) {
+      return true
+    }
+  }
+  return false
+}
+
+// ============================================================================
+// VERIFICACIÓN DE ACCESO PARA MIEMBROS Y ESTUDIANTES PAGADOS
+// ============================================================================
+app.post('/api/access/verify', async (req: Request, res: Response) => {
+  try {
+    const email = String(req.body?.email || '').trim().toLowerCase()
+    if (!email || !email.includes('@')) {
+      return res.status(400).json({ error: 'Ingresa un correo electrónico válido.' })
+    }
+    const { viewer, hasRecord, isFlagDisabled } = await resolveViewerByEmail(email)
+    if (!viewer.authenticated) {
+      if (hasRecord && isFlagDisabled) {
+        return res.status(403).json({
+          error:
+            'Tu correo está registrado, pero aún no tiene habilitado el acceso a clases grabadas (pago pendiente o bandera de miembro desactivada). Contacta a coordinación.',
+        })
+      }
+      return res.status(404).json({
+        error:
+          'No encontramos una membresía activa ni inscripción pagada con este correo. Inscríbete en un curso o solicita tu habilitación a coordinación.',
+      })
+    }
+    const token = createViewerToken(email)
+    return res.json({ token, viewer })
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message })
+  }
+})
+
+app.get('/api/access/me', async (req: Request, res: Response) => {
+  try {
+    const viewer = await resolveRequestViewer(req)
+    return res.json({ viewer })
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message })
+  }
+})
+
+// 4. Clases Grabadas (públicas = solo publicadas, con control de acceso real por bandera)
 app.get('/api/recorded-classes', async (req: Request, res: Response) => {
   try {
     const commission = typeof req.query.commission === 'string' && req.query.commission ? req.query.commission : undefined
     const courseIdRaw = typeof req.query.courseId === 'string' && req.query.courseId ? parseInt(req.query.courseId, 10) : undefined
     const courseId = courseIdRaw && !Number.isNaN(courseIdRaw) ? courseIdRaw : undefined
-    const data = await store.getRecordedClasses({
-      commissionSlug: commission,
-      courseId,
-      onlyPublished: true,
+    const [viewer, rawClasses] = await Promise.all([
+      resolveRequestViewer(req),
+      store.getRecordedClasses({
+        commissionSlug: commission,
+        courseId,
+        onlyPublished: true,
+      }),
+    ])
+    const data = rawClasses.map((rc) => {
+      const hasAccess = canViewerWatchClass(viewer, rc)
+      return {
+        ...rc,
+        access_level: rc.access_level || 'paid',
+        has_access: hasAccess,
+        locked: !hasAccess,
+        video_url: hasAccess ? rc.video_url : '',
+        resources_url: hasAccess ? rc.resources_url : '',
+      }
     })
-    return res.json({ source: store.getMode(), data })
+    return res.json({ source: store.getMode(), viewer, data })
   } catch (err: any) {
     return res.status(500).json({ error: err.message })
   }
@@ -161,6 +347,12 @@ app.post('/api/recorded-classes/:id/view', async (req: Request, res: Response) =
   try {
     const id = parseInt(req.params.id, 10)
     if (Number.isNaN(id)) return res.status(400).json({ error: 'ID inválido' })
+    const rc = await store.getRecordedClassById(id)
+    if (!rc) return res.status(404).json({ error: 'Clase no encontrada.' })
+    const viewer = await resolveRequestViewer(req)
+    if (!canViewerWatchClass(viewer, rc)) {
+      return res.status(403).json({ error: 'Acceso restringido a miembros o estudiantes pagados.' })
+    }
     const views = await store.incrementRecordedClassViews(id)
     return res.json({ views_count: views })
   } catch (err: any) {
@@ -364,6 +556,7 @@ app.post('/api/admin/recorded-classes', requireAdmin, async (req: AuthenticatedR
       instructor,
       resources_url,
       recorded_date,
+      access_level,
       is_published,
     } = req.body
 
@@ -395,6 +588,7 @@ app.post('/api/admin/recorded-classes', requireAdmin, async (req: AuthenticatedR
       instructor: String(instructor || course.instructor || 'Equipo CienciaLink').trim(),
       resources_url: resources_url ? String(resources_url).trim() : '',
       recorded_date: String(recorded_date || new Date().toISOString().slice(0, 10)),
+      access_level: ['public', 'members', 'paid'].includes(access_level) ? access_level : 'paid',
       is_published: is_published !== undefined ? Boolean(is_published) : true,
     })
     return res.status(201).json({ data: created })
@@ -753,9 +947,12 @@ app.patch('/api/admin/enrollments/:id', requireAdmin, async (req: AuthenticatedR
   try {
     const id = parseInt(req.params.id, 10)
     if (Number.isNaN(id)) return res.status(400).json({ error: 'ID inválido.' })
-    const { status } = req.body
-    if (!['pending', 'confirmed', 'paid'].includes(status)) {
+    const { status, has_class_access } = req.body || {}
+    if (status !== undefined && !['pending', 'confirmed', 'paid'].includes(status)) {
       return res.status(400).json({ error: 'Estado inválido.' })
+    }
+    if (status === undefined && has_class_access === undefined) {
+      return res.status(400).json({ error: 'Envía status o has_class_access.' })
     }
     const existing = await store.getEnrollmentById(id)
     if (!existing) return res.status(404).json({ error: 'Inscripción no encontrada.' })
@@ -763,8 +960,89 @@ app.patch('/api/admin/enrollments/:id', requireAdmin, async (req: AuthenticatedR
     if (!ensureCommissionScope(req.adminUser, course?.commission_slug)) {
       return res.status(403).json({ error: 'No tienes permiso para gestionar esta inscripción.' })
     }
-    const updated = await store.updateEnrollmentStatus(id, status)
+    const updated = await store.updateEnrollment(id, {
+      status,
+      has_class_access: has_class_access !== undefined ? Boolean(has_class_access) : undefined,
+    })
     return res.json({ data: updated })
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message })
+  }
+})
+
+// ---- CRUD Miembros de Comunidad & Encargados (Bandera de Acceso a Clases) ----
+app.get('/api/admin/members', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    let data = await store.getCommunityMembers()
+    if (req.adminUser?.role === 'coordinator' && req.adminUser.commission_slug) {
+      data = data.filter(
+        (m) => !m.commission_slug || m.commission_slug === req.adminUser!.commission_slug
+      )
+    }
+    return res.json({ data })
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message })
+  }
+})
+
+app.post('/api/admin/members', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { full_name, email, role_label, commission_slug, can_watch_classes } = req.body || {}
+    if (!full_name?.trim() || !email?.trim() || !String(email).includes('@')) {
+      return res.status(400).json({ error: 'Nombre y correo válido son obligatorios.' })
+    }
+    const resolvedSlug =
+      req.adminUser?.role === 'coordinator'
+        ? req.adminUser.commission_slug || null
+        : commission_slug || null
+    const created = await store.createCommunityMember({
+      full_name: String(full_name).trim(),
+      email: String(email).trim().toLowerCase(),
+      role_label: String(role_label || 'Miembro de Comunidad').trim(),
+      commission_slug: resolvedSlug,
+      can_watch_classes: can_watch_classes !== undefined ? Boolean(can_watch_classes) : true,
+    })
+    return res.status(201).json({ data: created })
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message })
+  }
+})
+
+app.patch('/api/admin/members/:id', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const id = parseInt(req.params.id, 10)
+    if (Number.isNaN(id)) return res.status(400).json({ error: 'ID inválido.' })
+    const existing = await store.getCommunityMemberById(id)
+    if (!existing) return res.status(404).json({ error: 'Miembro no encontrado.' })
+    if (
+      req.adminUser?.role === 'coordinator' &&
+      existing.commission_slug &&
+      existing.commission_slug !== req.adminUser.commission_slug
+    ) {
+      return res.status(403).json({ error: 'No tienes permiso para editar este miembro.' })
+    }
+    const updated = await store.updateCommunityMember(id, req.body)
+    return res.json({ data: updated })
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message })
+  }
+})
+
+app.delete('/api/admin/members/:id', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const id = parseInt(req.params.id, 10)
+    if (Number.isNaN(id)) return res.status(400).json({ error: 'ID inválido.' })
+    const existing = await store.getCommunityMemberById(id)
+    if (!existing) return res.status(404).json({ error: 'Miembro no encontrado.' })
+    if (
+      req.adminUser?.role === 'coordinator' &&
+      existing.commission_slug &&
+      existing.commission_slug !== req.adminUser.commission_slug
+    ) {
+      return res.status(403).json({ error: 'No tienes permiso para eliminar este miembro.' })
+    }
+    await store.deleteCommunityMember(id)
+    return res.json({ ok: true })
   } catch (err: any) {
     return res.status(500).json({ error: err.message })
   }

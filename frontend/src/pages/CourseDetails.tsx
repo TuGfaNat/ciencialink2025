@@ -1,5 +1,5 @@
 import { Box, Button, Container, Flex, Heading, Image, List, ListIcon, ListItem, SimpleGrid, Stack, Text, VStack, Badge, Spinner, Center, Modal, ModalOverlay, ModalContent, ModalHeader, ModalFooter, ModalBody, ModalCloseButton, useDisclosure, FormControl, FormLabel, Input, useToast, Select, HStack, Card, CardBody } from '@chakra-ui/react'
-import { CheckCircle, Clock, Calendar, Video, PlayCircle, ExternalLink } from 'lucide-react'
+import { CheckCircle, Clock, Calendar, Video, PlayCircle, ExternalLink, Lock } from 'lucide-react'
 import { Link as RouterLink, useParams } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { CourseService, Course } from '../services/courseService'
@@ -167,10 +167,26 @@ const CourseDetails = () => {
                   <Card key={rc.id} bg="white" shadow="sm" borderRadius="xl" _hover={{ shadow: 'md' }}>
                     <CardBody p={4}>
                       <Flex justify="space-between" align="center" gap={4} flexWrap="wrap">
-                        <Box flex={1}>
-                          <HStack spacing={2} mb={1}>
+                        <Box flex={1} minW={0}>
+                          <HStack spacing={2} mb={1} flexWrap="wrap">
                             <Badge colorScheme="blue" fontSize="2xs">{rc.module_name}</Badge>
                             <Badge colorScheme="gray" fontSize="2xs">Clase #{rc.class_number}</Badge>
+                            <Badge
+                              colorScheme={
+                                rc.access_level === 'public'
+                                  ? 'green'
+                                  : rc.access_level === 'members'
+                                  ? 'purple'
+                                  : 'orange'
+                              }
+                              fontSize="2xs"
+                            >
+                              {rc.access_level === 'public'
+                                ? 'Gratis'
+                                : rc.access_level === 'members'
+                                ? 'Miembros / Pagados'
+                                : 'Solo Pagados'}
+                            </Badge>
                             <Text fontSize="xs" color="gray.500">{rc.duration}</Text>
                           </HStack>
                           <Text fontWeight="700" color="#132F42" fontSize="sm">{rc.title}</Text>
@@ -178,17 +194,30 @@ const CourseDetails = () => {
                             <Text fontSize="xs" color="gray.600" mt={1} noOfLines={2}>{rc.description}</Text>
                           )}
                         </Box>
-                        <Button
-                          size="sm"
-                          colorScheme="brand"
-                          leftIcon={<PlayCircle size={15} />}
-                          onClick={() => {
-                            setPreviewClass(rc)
-                            RecordedClassService.registerView(rc.id)
-                          }}
-                        >
-                          Reproducir
-                        </Button>
+                        {rc.locked ? (
+                          <Button
+                            as={RouterLink}
+                            to={`/clases?comision=${course.commission_slug}&curso=${course.id}`}
+                            size="sm"
+                            variant="outline"
+                            colorScheme="orange"
+                            leftIcon={<Lock size={14} />}
+                          >
+                            Validar acceso
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm"
+                            colorScheme="brand"
+                            leftIcon={<PlayCircle size={15} />}
+                            onClick={() => {
+                              setPreviewClass(rc)
+                              RecordedClassService.registerView(rc.id)
+                            }}
+                          >
+                            Reproducir
+                          </Button>
+                        )}
                       </Flex>
                     </CardBody>
                   </Card>

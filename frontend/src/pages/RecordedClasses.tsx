@@ -21,6 +21,8 @@ import {
   Spinner,
   Center,
   Link,
+  Stack,
+  useToast,
 } from '@chakra-ui/react'
 import {
   PlayCircle,
@@ -33,11 +35,16 @@ import {
   Video,
   User,
   Layers,
+  Lock,
+  Unlock,
+  ShieldCheck,
+  LogOut,
+  Mail,
 } from 'lucide-react'
 import { Link as RouterLink, useSearchParams } from 'react-router-dom'
 import { Commission, CommissionService } from '../services/commissionService'
 import { Course, CourseService } from '../services/courseService'
-import { RecordedClass, RecordedClassService } from '../services/recordedClassService'
+import { RecordedClass, RecordedClassService, ViewerInfo } from '../services/recordedClassService'
 import VideoPlayer from '../components/VideoPlayer'
 
 const RecordedClasses = () => {
@@ -48,6 +55,13 @@ const RecordedClasses = () => {
   const [commissions, setCommissions] = useState<Commission[]>([])
   const [courses, setCourses] = useState<Course[]>([])
   const [classes, setClasses] = useState<RecordedClass[]>([])
+  const [viewer, setViewer] = useState<ViewerInfo>({
+    authenticated: false,
+    role_type: 'guest',
+    can_watch_all: false,
+    can_watch_members: false,
+    paid_course_ids: [],
+  })
   const [loading, setLoading] = useState(true)
 
   const [selectedCommission, setSelectedCommission] = useState<string>(initialCommission)
@@ -55,21 +69,66 @@ const RecordedClasses = () => {
   const [searchTerm, setSearchTerm] = useState('')
   const [activeClass, setActiveClass] = useState<RecordedClass | null>(null)
 
+  const [accessEmail, setAccessEmail] = useState('')
+  const [verifyingAccess, setVerifyingAccess] = useState(false)
+  const toast = useToast()
+
+  const loadCatalog = async () => {
+    const [commData, courseData, catalog] = await Promise.all([
+      CommissionService.getAll(),
+      CourseService.getAll(),
+      RecordedClassService.getCatalog(),
+    ])
+    setCommissions(commData)
+    setCourses(courseData)
+    setClasses(catalog.classes)
+    setViewer(catalog.viewer)
+    setActiveClass((prev) => {
+      if (!prev) return catalog.classes[0] || null
+      return catalog.classes.find((c) => c.id === prev.id) || catalog.classes[0] || null
+    })
+  }
+
   useEffect(() => {
-    const loadAll = async () => {
+    const init = async () => {
       setLoading(true)
-      const [commData, courseData, classData] = await Promise.all([
-        CommissionService.getAll(),
-        CourseService.getAll(),
-        RecordedClassService.getAll(),
-      ])
-      setCommissions(commData)
-      setCourses(courseData)
-      setClasses(classData)
+      await loadCatalog()
       setLoading(false)
     }
-    loadAll()
+    init()
   }, [])
+
+  const handleVerifyAccess = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!accessEmail.trim()) return
+    setVerifyingAccess(true)
+    try {
+      const verified = await RecordedClassService.verifyViewerAccess(accessEmail.trim())
+      toast({
+        title: `Acceso habilitado: ${verified.name || verified.email}`,
+        description: verified.role_label || 'Ya puedes reproducir tus clases grabadas.',
+        status: 'success',
+        duration: 4000,
+      })
+      setAccessEmail('')
+      await loadCatalog()
+    } catch (err: unknown) {
+      toast({
+        title: 'Acceso no habilitado',
+        description: err instanceof Error ? err.message : 'Verifica tu correo o consulta a coordinación.',
+        status: 'warning',
+        duration: 5000,
+      })
+    } finally {
+      setVerifyingAccess(false)
+    }
+  }
+
+  const handleLogoutViewer = async () => {
+    RecordedClassService.logoutViewer()
+    toast({ title: 'Sesión de acceso cerrada', status: 'info', duration: 2500 })
+    await loadCatalog()
+  }
 
   // Cursos filtrados por la comisión seleccionada
   const availableCourses = useMemo(() => {
@@ -122,6 +181,7 @@ const RecordedClasses = () => {
 
   const handleSelectClass = async (rc: RecordedClass) => {
     setActiveClass(rc)
+    if (rc.locked) return
     const updatedViews = await RecordedClassService.registerView(rc.id)
     if (updatedViews !== null) {
       setClasses((prev) =>
@@ -176,7 +236,115 @@ const RecordedClasses = () => {
         </Container>
       </Box>
 
-      <Container maxW="container.xl" mt={-6}>
+      <Container maxW="container.xl" px={{ base: 4, md: 6 }} mt={-6}>
+        {/* Barra de Estado de Acceso (Miembros / Pagados / Admins & Líderes) */}
+        <Box
+          bg={viewer.authenticated ? '#ECFDF5' : 'white'}
+          border="1px solid"
+          borderColor={viewer.authenticated ? 'green.200' : 'blue.200'}
+          p={{ base: 4, md: 5 }}
+          borderRadius="2xl"
+          boxShadow="md"
+          mb={5}
+        >
+          {viewer.authenticated ? (
+            <Flex justify="space-between" align={{ base: 'flex-start', md: 'center' }} direction={{ base: 'column', md: 'row' }} gap={3}>
+              <HStack spacing={3} align="flex-start">
+                <Box color="#007A3D" mt={0.5} flexShrink={0}>
+                  <ShieldCheck size={20} />
+                </Box>
+                <Box>
+                  <HStack spacing={2} flexWrap="wrap">
+                    <Text fontWeight="700" fontSize="sm" color="#132F42">
+                      Acceso habilitado: {viewer.name || viewer.email}
+                    </Text>
+                    <Badge colorScheme="green" fontSize="2xs">
+                      {viewer.role_label}
+                    </Badge>
+                  </HStack>
+                  <Text fontSize="xs" color="gray.600">
+                    {viewer.role_type === 'admin' || viewer.role_type === 'coordinator' || viewer.can_watch_all
+                      ? 'Tienes acceso completo a todas las clases grabadas como parte del equipo.'
+                      : viewer.role_type === 'member'
+                      ? 'Puedes reproducir las clases para miembros de la comunidad y tus cursos pagados.'
+                      : `Tienes acceso habilitado a ${viewer.paid_course_ids.length} curso(s) pagado(s) y clases de comunidad.`}
+                  </Text>
+                </Box>
+              </HStack>
+
+              {viewer.role_type === 'admin' || viewer.role_type === 'coordinator' ? (
+                <Button as={RouterLink} to="/admin" size="xs" colorScheme="brand" variant="outline" flexShrink={0}>
+                  Gestionar accesos en /admin
+                </Button>
+              ) : (
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  colorScheme="red"
+                  leftIcon={<LogOut size={14} />}
+                  onClick={handleLogoutViewer}
+                  flexShrink={0}
+                >
+                  Cambiar correo
+                </Button>
+              )}
+            </Flex>
+          ) : (
+            <Flex
+              justify="space-between"
+              align={{ base: 'stretch', lg: 'center' }}
+              direction={{ base: 'column', lg: 'row' }}
+              gap={4}
+            >
+              <HStack spacing={3} align="flex-start">
+                <Box color="#00529C" mt={0.5} flexShrink={0}>
+                  <Lock size={20} />
+                </Box>
+                <Box>
+                  <Text fontWeight="700" fontSize="sm" color="#132F42">
+                    Acceso exclusivo para Miembros de la Comunidad y Estudiantes Pagados
+                  </Text>
+                  <Text fontSize="xs" color="gray.600">
+                    Si ya eres miembro habilitado o pagaste un curso, ingresa tu correo para desbloquear tus clases. Admins y líderes ingresan desde /admin.
+                  </Text>
+                </Box>
+              </HStack>
+
+              <Box as="form" onSubmit={handleVerifyAccess} w={{ base: 'full', lg: 'auto' }}>
+                <Stack direction={{ base: 'column', sm: 'row' }} spacing={2}>
+                  <InputGroup size="sm" minW={{ sm: '240px' }}>
+                    <InputLeftElement pointerEvents="none">
+                      <Mail size={14} color="gray" />
+                    </InputLeftElement>
+                    <Input
+                      type="email"
+                      required
+                      placeholder="tu-correo@ejemplo.com"
+                      value={accessEmail}
+                      onChange={(e) => setAccessEmail(e.target.value)}
+                      bg="gray.50"
+                      borderRadius="md"
+                    />
+                  </InputGroup>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    colorScheme="brand"
+                    isLoading={verifyingAccess}
+                    leftIcon={<Unlock size={14} />}
+                    flexShrink={0}
+                  >
+                    Validar acceso
+                  </Button>
+                  <Button as={RouterLink} to="/admin" size="sm" variant="outline" colorScheme="gray" flexShrink={0}>
+                    Admin / Líderes
+                  </Button>
+                </Stack>
+              </Box>
+            </Flex>
+          )}
+        </Box>
+
         {/* Barra de Filtros en Cascada: Comisión -> Curso -> Búsqueda */}
         <Box bg="white" p={5} borderRadius="2xl" boxShadow="md" mb={8}>
           {/* Pills de Comisiones */}
@@ -305,11 +473,109 @@ const RecordedClasses = () => {
             <Box gridColumn={{ lg: 'span 8' }}>
               {activeClass && (
                 <Box bg="white" p={{ base: 4, md: 6 }} borderRadius="2xl" boxShadow="md">
-                  <VideoPlayer
-                    videoUrl={activeClass.video_url}
-                    title={activeClass.title}
-                    poster={activeClass.thumbnail_url}
-                  />
+                  {activeClass.locked ? (
+                    <Box
+                      bg="#132F42"
+                      color="white"
+                      p={{ base: 6, md: 10 }}
+                      borderRadius="xl"
+                      textAlign="center"
+                    >
+                      <Center
+                        w={14}
+                        h={14}
+                        mx="auto"
+                        mb={4}
+                        borderRadius="full"
+                        bg="whiteAlpha.200"
+                        color="#FFD100"
+                      >
+                        <Lock size={28} />
+                      </Center>
+                      <Badge
+                        bg={activeClass.access_level === 'members' ? '#00529C' : '#F80034'}
+                        color="white"
+                        px={3}
+                        py={1}
+                        borderRadius="full"
+                        mb={3}
+                        maxW="full"
+                        whiteSpace="normal"
+                        textAlign="center"
+                        fontSize={{ base: '2xs', sm: 'xs' }}
+                      >
+                        {activeClass.access_level === 'members'
+                          ? 'Exclusivo Miembros de Comunidad y Pagados'
+                          : 'Exclusivo Estudiantes Pagados del Curso'}
+                      </Badge>
+                      <Heading size={{ base: 'md', md: 'lg' }} mb={2}>
+                        Esta clase grabada está protegida
+                      </Heading>
+                      <Text fontSize="sm" color="gray.300" maxW="lg" mx="auto" mb={6}>
+                        {activeClass.access_level === 'members'
+                          ? 'Necesitas tener tu bandera de Miembro de Comunidad activa, un curso pagado o sesión de Admin / Líder de Comisión para reproducir esta sesión.'
+                          : 'Para reproducir esta sesión debes contar con tu inscripción pagada (o bandera de acceso habilitada) en este curso, o iniciar sesión como Admin / Líder / Encargado.'}
+                      </Text>
+
+                      <Box as="form" onSubmit={handleVerifyAccess} maxW="md" mx="auto" mb={5}>
+                        <Stack direction={{ base: 'column', sm: 'row' }} spacing={2}>
+                          <Input
+                            type="email"
+                            required
+                            placeholder="Ingresa tu correo registrado..."
+                            value={accessEmail}
+                            onChange={(e) => setAccessEmail(e.target.value)}
+                            bg="white"
+                            color="#132F42"
+                            size="md"
+                          />
+                          <Button
+                            type="submit"
+                            bg="#00529C"
+                            color="white"
+                            _hover={{ bg: '#004380' }}
+                            isLoading={verifyingAccess}
+                            leftIcon={<Unlock size={15} />}
+                            flexShrink={0}
+                          >
+                            Desbloquear
+                          </Button>
+                        </Stack>
+                      </Box>
+
+                      <Stack direction={{ base: 'column', sm: 'row' }} spacing={3} justify="center">
+                        {activeCourse && (
+                          <Button
+                            as={RouterLink}
+                            to={`/cursos/${activeCourse.id}`}
+                            size="sm"
+                            bg="#F80034"
+                            color="white"
+                            _hover={{ bg: '#D6002D' }}
+                          >
+                            Inscribirme a este curso
+                          </Button>
+                        )}
+                        <Button
+                          as={RouterLink}
+                          to="/admin"
+                          size="sm"
+                          variant="outline"
+                          borderColor="whiteAlpha.400"
+                          color="white"
+                          _hover={{ bg: 'whiteAlpha.100' }}
+                        >
+                          Soy Admin / Líder de Comisión
+                        </Button>
+                      </Stack>
+                    </Box>
+                  ) : (
+                    <VideoPlayer
+                      videoUrl={activeClass.video_url}
+                      title={activeClass.title}
+                      poster={activeClass.thumbnail_url}
+                    />
+                  )}
 
                   <Box mt={5}>
                     <HStack spacing={2} flexWrap="wrap" mb={2}>
@@ -318,6 +584,24 @@ const RecordedClasses = () => {
                           {activeCommission.short_name}
                         </Badge>
                       )}
+                      <Badge
+                        colorScheme={
+                          activeClass.access_level === 'public'
+                            ? 'green'
+                            : activeClass.access_level === 'members'
+                            ? 'purple'
+                            : 'orange'
+                        }
+                        px={2.5}
+                        py={0.5}
+                        borderRadius="full"
+                      >
+                        {activeClass.access_level === 'public'
+                          ? 'Gratis'
+                          : activeClass.access_level === 'members'
+                          ? 'Miembros / Pagados'
+                          : 'Solo Pagados'}
+                      </Badge>
                       {activeCourse && (
                         <Badge colorScheme="blue" variant="subtle" px={2.5} py={0.5} borderRadius="full">
                           {activeCourse.title}
@@ -447,6 +731,16 @@ const RecordedClasses = () => {
                                   <PlayCircle size={24} color="white" />
                                 </Center>
                               )}
+                              {rc.locked && (
+                                <Center
+                                  position="absolute"
+                                  inset={0}
+                                  bg="blackAlpha.600"
+                                  color="#FFD100"
+                                >
+                                  <Lock size={20} />
+                                </Center>
+                              )}
                               <Badge
                                 position="absolute"
                                 bottom={1}
@@ -472,6 +766,22 @@ const RecordedClasses = () => {
                                     {comm.short_name}
                                   </Badge>
                                 )}
+                                <Badge
+                                  colorScheme={
+                                    rc.access_level === 'public'
+                                      ? 'green'
+                                      : rc.access_level === 'members'
+                                      ? 'purple'
+                                      : 'orange'
+                                  }
+                                  fontSize="2xs"
+                                >
+                                  {rc.access_level === 'public'
+                                    ? 'Gratis'
+                                    : rc.access_level === 'members'
+                                    ? 'Miembros'
+                                    : 'Pagados'}
+                                </Badge>
                                 <Text fontSize="2xs" color="gray.500" fontWeight="600">
                                   #{rc.class_number}
                                 </Text>

@@ -41,6 +41,7 @@ export interface Course {
 }
 
 export type VideoSource = 'youtube' | 'vimeo' | 'drive' | 'upload' | 'external'
+export type ClassAccessLevel = 'public' | 'members' | 'paid'
 
 export interface RecordedClass {
   id: number
@@ -57,6 +58,7 @@ export interface RecordedClass {
   instructor: string
   resources_url?: string
   recorded_date: string
+  access_level?: ClassAccessLevel
   is_published: boolean
   views_count: number
   created_at?: string
@@ -101,7 +103,30 @@ export interface Enrollment {
   student_email: string
   student_phone: string
   status: 'pending' | 'confirmed' | 'paid'
+  has_class_access?: boolean
   created_at: string
+}
+
+export interface CommunityMember {
+  id: number
+  full_name: string
+  email: string
+  role_label: string
+  commission_slug?: string | null
+  can_watch_classes: boolean
+  created_at: string
+}
+
+export interface ViewerInfo {
+  authenticated: boolean
+  email?: string
+  name?: string
+  role_type: 'guest' | 'admin' | 'coordinator' | 'member' | 'student'
+  role_label?: string
+  commission_slug?: string | null
+  can_watch_all: boolean
+  can_watch_members: boolean
+  paid_course_ids: number[]
 }
 
 export interface NewsletterSubscriber {

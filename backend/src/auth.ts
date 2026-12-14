@@ -119,3 +119,56 @@ export const ensureCommissionScope = (
   if (!commissionSlug) return false
   return user.commission_slug === commissionSlug
 }
+
+interface ViewerTokenPayload {
+  email: string
+  type: 'viewer'
+  exp: number
+}
+
+export const createViewerToken = (email: string): string => {
+  const header = base64UrlEncode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
+  const payload: ViewerTokenPayload = {
+    email: email.trim().toLowerCase(),
+    type: 'viewer',
+    exp: Date.now() + 1000 * 60 * 60 * 24 * 14, // 14 días
+  }
+  const body = base64UrlEncode(JSON.stringify(payload))
+  const signature = sign(`${header}.${body}`)
+  return `${header}.${body}.${signature}`
+}
+
+export const verifyViewerToken = (token: string): string | null => {
+  try {
+    const parts = token.split('.')
+    if (parts.length !== 3) return null
+    const [header, body, signature] = parts
+    const expected = sign(`${header}.${body}`)
+    const sigBuf = Buffer.from(signature)
+    const expBuf = Buffer.from(expected)
+    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+      return null
+    }
+    const payload = JSON.parse(base64UrlDecode(body)) as ViewerTokenPayload
+    if (payload.type !== 'viewer' || !payload.email || !payload.exp || Date.now() > payload.exp) {
+      return null
+    }
+    return payload.email.trim().toLowerCase()
+  } catch {
+    return null
+  }
+}
+
+export const getOptionalAdminUser = (req: Request): AdminUser | null => {
+  const authHeader = req.headers.authorization || ''
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : ''
+  if (!token) return null
+  return verifyAdminToken(token)
+}
+
+export const getOptionalViewerEmail = (req: Request): string | null => {
+  const raw = req.headers['x-viewer-token']
+  const token = typeof raw === 'string' ? raw.trim() : ''
+  if (!token) return null
+  return verifyViewerToken(token)
+}

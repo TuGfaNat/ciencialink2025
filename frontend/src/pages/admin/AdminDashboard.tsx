@@ -55,6 +55,7 @@ import {
   AdminService,
   AdminStats,
   AdminUser,
+  CommunityMember,
   NewsletterSubscriber,
 } from '../../services/adminService'
 import { Commission, CommissionService } from '../../services/commissionService'
@@ -82,7 +83,7 @@ const NAV_ITEMS: { id: AdminSection; label: string; icon: LucideIcon }[] = [
   { id: 'projects', label: 'Proyectos', icon: FolderGit2 },
   { id: 'papers', label: 'Repositorio Papers', icon: FileText },
   { id: 'milestones', label: 'Memorias & Blog', icon: Newspaper },
-  { id: 'enrollments', label: 'Inscripciones & Leads', icon: Users },
+  { id: 'enrollments', label: 'Accesos & Inscripciones', icon: Users },
 ]
 
 const AdminDashboard = () => {
@@ -99,6 +100,7 @@ const AdminDashboard = () => {
   const [papers, setPapers] = useState<ScientificPaper[]>([])
   const [milestones, setMilestones] = useState<Milestone[]>([])
   const [enrollments, setEnrollments] = useState<AdminEnrollment[]>([])
+  const [members, setMembers] = useState<CommunityMember[]>([])
   const [subscribers, setSubscribers] = useState<NewsletterSubscriber[]>([])
 
   const mobileNav = useDisclosure()
@@ -127,7 +129,7 @@ const AdminDashboard = () => {
     setLoadingData(true)
     try {
       const scopeSlug = user.role === 'coordinator' ? user.commission_slug || undefined : undefined
-      const [statsData, commData, courseData, classData, projData, paperData, milestoneData, enrollData, subData] =
+      const [statsData, commData, courseData, classData, projData, paperData, milestoneData, enrollData, memberData, subData] =
         await Promise.all([
           AdminService.getStats(),
           CommissionService.getAll(),
@@ -137,6 +139,7 @@ const AdminDashboard = () => {
           scopeSlug ? ScientificPaperService.getByCommission(scopeSlug) : ScientificPaperService.getAll(),
           MilestoneService.getAll(),
           AdminService.getEnrollments(),
+          AdminService.getMembers(),
           AdminService.getNewsletterSubscribers(),
         ])
       setStats(statsData)
@@ -147,6 +150,7 @@ const AdminDashboard = () => {
       setPapers(paperData)
       setMilestones(milestoneData)
       setEnrollments(enrollData)
+      setMembers(memberData)
       setSubscribers(subData)
     } finally {
       setLoadingData(false)
@@ -486,7 +490,10 @@ const AdminDashboard = () => {
             />
           ) : (
             <EnrollmentsManager
+              user={user}
+              commissions={commissions}
               enrollments={enrollments}
+              members={members}
               subscribers={subscribers}
               onRefresh={loadAllData}
             />

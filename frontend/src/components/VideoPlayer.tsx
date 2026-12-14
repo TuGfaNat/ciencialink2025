@@ -30,7 +30,6 @@ export const VideoPlayer = ({ videoUrl, title = 'Clase grabada', poster }: Video
           title={title}
           src={embed.src}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-          allowFullScreen
           border="0"
           w="100%"
           h="100%"

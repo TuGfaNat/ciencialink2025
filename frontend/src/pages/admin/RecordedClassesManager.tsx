@@ -53,7 +53,7 @@ import {
 } from 'lucide-react'
 import { Commission } from '../../services/commissionService'
 import { Course } from '../../services/courseService'
-import { RecordedClass, VideoSource } from '../../services/recordedClassService'
+import { ClassAccessLevel, RecordedClass, VideoSource } from '../../services/recordedClassService'
 import { AdminService, AdminUser } from '../../services/adminService'
 import VideoPlayer from '../../components/VideoPlayer'
 
@@ -79,6 +79,7 @@ interface ClassFormState {
   instructor: string
   resources_url: string
   recorded_date: string
+  access_level: ClassAccessLevel
   is_published: boolean
 }
 
@@ -121,6 +122,7 @@ export const RecordedClassesManager = ({
       instructor: firstCourse?.instructor || user.name,
       resources_url: '',
       recorded_date: new Date().toISOString().slice(0, 10),
+      access_level: 'paid',
       is_published: true,
     }
   }
@@ -179,6 +181,7 @@ export const RecordedClassesManager = ({
       instructor: rc.instructor,
       resources_url: rc.resources_url || '',
       recorded_date: rc.recorded_date,
+      access_level: rc.access_level || 'paid',
       is_published: rc.is_published,
     })
     onOpen()
@@ -264,6 +267,7 @@ export const RecordedClassesManager = ({
         instructor: form.instructor.trim() || user.name,
         resources_url: form.resources_url.trim() || '',
         recorded_date: form.recorded_date,
+        access_level: form.access_level,
         is_published: form.is_published,
       }
       if (editingId) {
@@ -383,6 +387,7 @@ export const RecordedClassesManager = ({
               <Tr>
                 <Th>Clase</Th>
                 <Th>Comisión / Curso</Th>
+                <Th>Acceso</Th>
                 <Th>Fuente</Th>
                 <Th isNumeric>Vistas</Th>
                 <Th>Publicada</Th>
@@ -414,6 +419,24 @@ export const RecordedClassesManager = ({
                           {course?.title || `Curso #${rc.course_id}`}
                         </Text>
                       </VStack>
+                    </Td>
+                    <Td>
+                      <Badge
+                        colorScheme={
+                          rc.access_level === 'public'
+                            ? 'green'
+                            : rc.access_level === 'members'
+                            ? 'blue'
+                            : 'orange'
+                        }
+                        fontSize="2xs"
+                      >
+                        {rc.access_level === 'public'
+                          ? 'Pública'
+                          : rc.access_level === 'members'
+                          ? 'Miembros'
+                          : 'Solo Pagados'}
+                      </Badge>
                     </Td>
                     <Td>
                       <Badge colorScheme={rc.video_source === 'upload' ? 'green' : 'purple'} fontSize="2xs">
@@ -466,7 +489,7 @@ export const RecordedClassesManager = ({
               })}
               {visibleClasses.length === 0 && (
                 <Tr>
-                  <Td colSpan={6} textAlign="center" py={10} color="gray.500">
+                  <Td colSpan={7} textAlign="center" py={10} color="gray.500">
                     No hay clases grabadas para este filtro. Haz clic en "Subir Nueva Clase Grabada".
                   </Td>
                 </Tr>
@@ -708,6 +731,18 @@ export const RecordedClassesManager = ({
                   />
                 </FormControl>
               </SimpleGrid>
+
+              <FormControl>
+                <FormLabel fontSize="sm">Control de Acceso (Quién puede ver esta clase)</FormLabel>
+                <Select
+                  value={form.access_level}
+                  onChange={(e) => setForm({ ...form, access_level: e.target.value as ClassAccessLevel })}
+                >
+                  <option value="paid">Solo Inscritos Pagados del Curso (y Admins / Líderes / Encargados)</option>
+                  <option value="members">Miembros de Comunidad Habilitados o Pagados (y Admins / Líderes)</option>
+                  <option value="public">Pública / Clase Muestra Gratuita (todos los visitantes)</option>
+                </Select>
+              </FormControl>
 
               <FormControl display="flex" alignItems="center">
                 <FormLabel mb="0" fontSize="sm">

@@ -4,6 +4,7 @@ import { Pool } from 'pg'
 import {
   Commission,
   CommissionPost,
+  CommunityMember,
   Course,
   Enrollment,
   Milestone,
@@ -22,6 +23,7 @@ interface LocalDatabase {
   projects: Project[]
   scientific_papers: ScientificPaper[]
   enrollments: Enrollment[]
+  community_members: CommunityMember[]
   newsletter_subscribers: NewsletterSubscriber[]
   milestones: Milestone[]
 }
@@ -267,6 +269,7 @@ const SEED_RECORDED_CLASSES: RecordedClass[] = [
     instructor: 'MSc. Roberto Mendoza',
     resources_url: 'https://github.com/ciencialink-bolivia',
     recorded_date: '2026-10-12',
+    access_level: 'public',
     is_published: true,
     views_count: 148,
   },
@@ -285,6 +288,7 @@ const SEED_RECORDED_CLASSES: RecordedClass[] = [
     instructor: 'MSc. Roberto Mendoza',
     resources_url: 'https://github.com/ciencialink-bolivia',
     recorded_date: '2026-10-15',
+    access_level: 'paid',
     is_published: true,
     views_count: 112,
   },
@@ -303,6 +307,7 @@ const SEED_RECORDED_CLASSES: RecordedClass[] = [
     instructor: 'MSc. Juan Pablo Lima',
     resources_url: 'https://github.com/ciencialink-bolivia',
     recorded_date: '2026-10-20',
+    access_level: 'members',
     is_published: true,
     views_count: 204,
   },
@@ -321,6 +326,7 @@ const SEED_RECORDED_CLASSES: RecordedClass[] = [
     instructor: 'Ing. Carlos Mamani',
     resources_url: 'https://github.com/ciencialink-bolivia',
     recorded_date: '2026-10-18',
+    access_level: 'paid',
     is_published: true,
     views_count: 175,
   },
@@ -332,13 +338,14 @@ const SEED_RECORDED_CLASSES: RecordedClass[] = [
     description: 'Primer firmware en ESP-IDF/Arduino para monitoreo de calidad de aire en La Paz y El Alto.',
     module_name: 'Módulo 1: Nodos Sensores',
     class_number: 1,
-    video_url: 'https://www.youtube.com/watch?v=xPlN_Tk3hfg',
+    video_url: 'https://www.youtube.com/watch?v=fJWR7dBuc18',
     video_source: 'youtube',
-    thumbnail_url: 'https://img.youtube.com/vi/xPlN_Tk3hfg/hqdefault.jpg',
+    thumbnail_url: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=640',
     duration: '51 min',
     instructor: 'Ing. Pamela Flores',
     resources_url: 'https://github.com/ciencialink-bolivia',
     recorded_date: '2026-10-22',
+    access_level: 'paid',
     is_published: true,
     views_count: 96,
   },
@@ -357,6 +364,7 @@ const SEED_RECORDED_CLASSES: RecordedClass[] = [
     instructor: 'Lic. Alejandro Choque',
     resources_url: 'https://github.com/ciencialink-bolivia',
     recorded_date: '2026-10-25',
+    access_level: 'members',
     is_published: true,
     views_count: 134,
   },
@@ -375,6 +383,7 @@ const SEED_RECORDED_CLASSES: RecordedClass[] = [
     instructor: 'Arq. Luis Pérez',
     resources_url: 'https://makerlink.bo',
     recorded_date: '2026-10-27',
+    access_level: 'paid',
     is_published: true,
     views_count: 89,
   },
@@ -607,6 +616,27 @@ const SEED_WALL_POSTS: CommissionPost[] = [
   },
 ]
 
+const SEED_COMMUNITY_MEMBERS: CommunityMember[] = [
+  {
+    id: 1,
+    full_name: 'Camila Rocha (Miembro Activo)',
+    email: 'miembro@ciencialink.bo',
+    role_label: 'Miembro de Comunidad',
+    commission_slug: null,
+    can_watch_classes: true,
+    created_at: '2026-11-10T10:00:00.000Z',
+  },
+  {
+    id: 2,
+    full_name: 'Diego Quispe (Encargado de Apoyo)',
+    email: 'encargado@ciencialink.bo',
+    role_label: 'Gente Encargada / Mentor',
+    commission_slug: null,
+    can_watch_classes: true,
+    created_at: '2026-11-12T10:00:00.000Z',
+  },
+]
+
 const createInitialLocalDb = (): LocalDatabase => ({
   commissions: [...SEED_COMMISSIONS],
   commission_wall_posts: [...SEED_WALL_POSTS],
@@ -615,6 +645,7 @@ const createInitialLocalDb = (): LocalDatabase => ({
   projects: [...SEED_PROJECTS],
   scientific_papers: [...SEED_PAPERS],
   enrollments: [...SEED_ENROLLMENTS],
+  community_members: [...SEED_COMMUNITY_MEMBERS],
   newsletter_subscribers: [
     {
       id: 1,
@@ -678,7 +709,20 @@ class DataStore {
           commissions: parsed.commissions?.length ? parsed.commissions : fallback.commissions,
           commission_wall_posts: parsed.commission_wall_posts ?? fallback.commission_wall_posts,
           courses: parsed.courses ?? fallback.courses,
-          recorded_classes: parsed.recorded_classes ?? fallback.recorded_classes,
+          recorded_classes: parsed.recorded_classes?.length
+            ? parsed.recorded_classes.map((rc) => {
+                const seed = SEED_RECORDED_CLASSES.find((s) => s.id === rc.id)
+                const fixedThumb =
+                  rc.thumbnail_url?.includes('xPlN_Tk3hfg')
+                    ? 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=640'
+                    : rc.thumbnail_url
+                return {
+                  ...rc,
+                  thumbnail_url: fixedThumb,
+                  access_level: rc.access_level || seed?.access_level || 'paid',
+                }
+              })
+            : fallback.recorded_classes,
           projects: parsed.projects?.length
             ? parsed.projects.map((p) => {
                 const seed = SEED_PROJECTS.find((s) => s.id === p.id)
@@ -693,7 +737,15 @@ class DataStore {
               })
             : fallback.projects,
           scientific_papers: parsed.scientific_papers ?? fallback.scientific_papers,
-          enrollments: parsed.enrollments ?? fallback.enrollments,
+          enrollments: parsed.enrollments?.length
+            ? parsed.enrollments.map((e) => ({
+                ...e,
+                has_class_access: e.has_class_access !== undefined ? Boolean(e.has_class_access) : e.status === 'paid',
+              }))
+            : fallback.enrollments,
+          community_members: parsed.community_members?.length
+            ? parsed.community_members
+            : fallback.community_members,
           newsletter_subscribers: parsed.newsletter_subscribers ?? fallback.newsletter_subscribers,
           milestones: parsed.milestones?.length
             ? parsed.milestones.map((m) => {
@@ -806,10 +858,12 @@ class DataStore {
           instructor text not null default 'Equipo CienciaLink',
           resources_url text,
           recorded_date text not null,
+          access_level text not null default 'paid',
           is_published boolean not null default true,
           views_count integer not null default 0,
           created_at timestamp with time zone default now()
         );
+        alter table recorded_classes add column if not exists access_level text not null default 'paid';
 
         create table if not exists scientific_papers (
           id serial primary key,
@@ -855,6 +909,18 @@ class DataStore {
           student_email text not null,
           student_phone text not null,
           status text default 'pending',
+          has_class_access boolean default false,
+          created_at timestamp with time zone default now()
+        );
+        alter table enrollments add column if not exists has_class_access boolean default false;
+
+        create table if not exists community_members (
+          id serial primary key,
+          full_name text not null,
+          email text unique not null,
+          role_label text not null default 'Miembro de Comunidad',
+          commission_slug text,
+          can_watch_classes boolean not null default true,
           created_at timestamp with time zone default now()
         );
 
@@ -909,9 +975,20 @@ class DataStore {
       if (parseInt(classesCount.rows[0].count, 10) === 0) {
         for (const rc of SEED_RECORDED_CLASSES) {
           await this.pgPool.query(
-            `insert into recorded_classes (commission_slug, course_id, title, description, module_name, class_number, video_url, video_source, thumbnail_url, duration, instructor, resources_url, recorded_date, is_published, views_count)
-             values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
-            [rc.commission_slug, rc.course_id, rc.title, rc.description, rc.module_name, rc.class_number, rc.video_url, rc.video_source, rc.thumbnail_url, rc.duration, rc.instructor, rc.resources_url, rc.recorded_date, rc.is_published, rc.views_count]
+            `insert into recorded_classes (commission_slug, course_id, title, description, module_name, class_number, video_url, video_source, thumbnail_url, duration, instructor, resources_url, recorded_date, access_level, is_published, views_count)
+             values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+            [rc.commission_slug, rc.course_id, rc.title, rc.description, rc.module_name, rc.class_number, rc.video_url, rc.video_source, rc.thumbnail_url, rc.duration, rc.instructor, rc.resources_url, rc.recorded_date, rc.access_level || 'paid', rc.is_published, rc.views_count]
+          )
+        }
+      }
+
+      const membersCount = await this.pgPool.query('select count(*) from community_members')
+      if (parseInt(membersCount.rows[0].count, 10) === 0) {
+        for (const member of SEED_COMMUNITY_MEMBERS) {
+          await this.pgPool.query(
+            `insert into community_members (full_name, email, role_label, commission_slug, can_watch_classes)
+             values ($1,$2,$3,$4,$5) on conflict (email) do nothing`,
+            [member.full_name, member.email.toLowerCase(), member.role_label, member.commission_slug ?? null, member.can_watch_classes]
           )
         }
       }
@@ -1236,8 +1313,8 @@ class DataStore {
         `insert into recorded_classes (
           commission_slug, course_id, title, description, module_name, class_number,
           video_url, video_source, thumbnail_url, duration, instructor, resources_url,
-          recorded_date, is_published
-        ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) returning *`,
+          recorded_date, access_level, is_published
+        ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) returning *`,
         [
           input.commission_slug,
           Number(input.course_id),
@@ -1252,6 +1329,7 @@ class DataStore {
           input.instructor || 'Equipo CienciaLink',
           input.resources_url || '',
           input.recorded_date || new Date().toISOString().slice(0, 10),
+          input.access_level || 'paid',
           input.is_published !== undefined ? Boolean(input.is_published) : true,
         ]
       )
@@ -1264,6 +1342,7 @@ class DataStore {
       class_number: Number(input.class_number) || 1,
       video_source: videoSource,
       thumbnail_url: thumbnail,
+      access_level: input.access_level || 'paid',
       is_published: input.is_published !== undefined ? Boolean(input.is_published) : true,
       views_count: 0,
       created_at: new Date().toISOString(),
@@ -1290,8 +1369,8 @@ class DataStore {
         `update recorded_classes set
            commission_slug=$1, course_id=$2, title=$3, description=$4, module_name=$5,
            class_number=$6, video_url=$7, video_source=$8, thumbnail_url=$9,
-           duration=$10, instructor=$11, resources_url=$12, recorded_date=$13, is_published=$14
-         where id=$15 returning *`,
+           duration=$10, instructor=$11, resources_url=$12, recorded_date=$13, access_level=$14, is_published=$15
+         where id=$16 returning *`,
         [
           patch.commission_slug ?? current.commission_slug,
           patch.course_id !== undefined ? Number(patch.course_id) : current.course_id,
@@ -1306,6 +1385,7 @@ class DataStore {
           patch.instructor ?? current.instructor,
           patch.resources_url ?? current.resources_url ?? '',
           patch.recorded_date ?? current.recorded_date,
+          patch.access_level ?? current.access_level ?? 'paid',
           patch.is_published !== undefined ? Boolean(patch.is_published) : current.is_published,
           id,
         ]
@@ -1323,6 +1403,7 @@ class DataStore {
       video_url: nextUrl,
       video_source: nextSource,
       thumbnail_url: nextThumb,
+      access_level: patch.access_level ?? current.access_level ?? 'paid',
     }
     this.saveLocalDb()
     return this.localDb.recorded_classes[idx]
@@ -1584,12 +1665,24 @@ class DataStore {
     return this.localDb.enrollments.find((e) => e.id === id) || null
   }
 
+  async getEnrollmentsByEmail(email: string): Promise<Enrollment[]> {
+    const normalized = email.trim().toLowerCase()
+    if (this.pgPool) {
+      const res = await this.pgPool.query(
+        'select * from enrollments where lower(student_email) = $1 order by id desc',
+        [normalized]
+      )
+      return res.rows
+    }
+    return this.localDb.enrollments.filter((e) => e.student_email.trim().toLowerCase() === normalized)
+  }
+
   async createEnrollment(input: Omit<Enrollment, 'id' | 'status' | 'created_at'>): Promise<Enrollment> {
     if (this.pgPool) {
       const res = await this.pgPool.query(
-        `insert into enrollments (course_id, student_name, student_email, student_phone)
-         values ($1,$2,$3,$4) returning *`,
-        [Number(input.course_id), input.student_name, input.student_email, input.student_phone]
+        `insert into enrollments (course_id, student_name, student_email, student_phone, has_class_access)
+         values ($1,$2,$3,$4,$5) returning *`,
+        [Number(input.course_id), input.student_name, input.student_email, input.student_phone, false]
       )
       return res.rows[0]
     }
@@ -1600,6 +1693,7 @@ class DataStore {
       student_email: input.student_email,
       student_phone: input.student_phone,
       status: 'pending',
+      has_class_access: false,
       created_at: new Date().toISOString(),
     }
     this.localDb.enrollments.unshift(created)
@@ -1607,19 +1701,158 @@ class DataStore {
     return created
   }
 
-  async updateEnrollmentStatus(id: number, status: Enrollment['status']): Promise<Enrollment | null> {
+  async updateEnrollment(
+    id: number,
+    patch: { status?: Enrollment['status']; has_class_access?: boolean }
+  ): Promise<Enrollment | null> {
+    const existing = await this.getEnrollmentById(id)
+    if (!existing) return null
+    const nextStatus = patch.status ?? existing.status
+    // Si pasa a 'paid' y no se indicó explícitamente has_class_access, habilitar acceso automáticamente
+    const nextAccess =
+      patch.has_class_access !== undefined
+        ? Boolean(patch.has_class_access)
+        : patch.status === 'paid'
+        ? true
+        : Boolean(existing.has_class_access)
+
     if (this.pgPool) {
       const res = await this.pgPool.query(
-        'update enrollments set status = $1 where id = $2 returning *',
-        [status, id]
+        'update enrollments set status = $1, has_class_access = $2 where id = $3 returning *',
+        [nextStatus, nextAccess, id]
       )
       return res.rows[0] || null
     }
     const item = this.localDb.enrollments.find((e) => e.id === id)
     if (!item) return null
-    item.status = status
+    item.status = nextStatus
+    item.has_class_access = nextAccess
     this.saveLocalDb()
     return item
+  }
+
+  async updateEnrollmentStatus(id: number, status: Enrollment['status']): Promise<Enrollment | null> {
+    return this.updateEnrollment(id, { status })
+  }
+
+  // ==================== COMMUNITY MEMBERS (BANDERA DE ACCESO) ====================
+  async getCommunityMembers(): Promise<CommunityMember[]> {
+    if (this.pgPool) {
+      const res = await this.pgPool.query('select * from community_members order by id desc')
+      return res.rows
+    }
+    return [...this.localDb.community_members].sort((a, b) => b.id - a.id)
+  }
+
+  async getCommunityMemberById(id: number): Promise<CommunityMember | null> {
+    if (this.pgPool) {
+      const res = await this.pgPool.query('select * from community_members where id = $1', [id])
+      return res.rows[0] || null
+    }
+    return this.localDb.community_members.find((m) => m.id === id) || null
+  }
+
+  async getCommunityMemberByEmail(email: string): Promise<CommunityMember | null> {
+    const normalized = email.trim().toLowerCase()
+    if (this.pgPool) {
+      const res = await this.pgPool.query(
+        'select * from community_members where lower(email) = $1 limit 1',
+        [normalized]
+      )
+      return res.rows[0] || null
+    }
+    return this.localDb.community_members.find((m) => m.email.trim().toLowerCase() === normalized) || null
+  }
+
+  async createCommunityMember(input: Omit<CommunityMember, 'id' | 'created_at'>): Promise<CommunityMember> {
+    const email = input.email.trim().toLowerCase()
+    if (this.pgPool) {
+      const res = await this.pgPool.query(
+        `insert into community_members (full_name, email, role_label, commission_slug, can_watch_classes)
+         values ($1,$2,$3,$4,$5)
+         on conflict (email) do update set
+           full_name = excluded.full_name,
+           role_label = excluded.role_label,
+           commission_slug = excluded.commission_slug,
+           can_watch_classes = excluded.can_watch_classes
+         returning *`,
+        [input.full_name, email, input.role_label || 'Miembro de Comunidad', input.commission_slug || null, Boolean(input.can_watch_classes)]
+      )
+      return res.rows[0]
+    }
+    const existing = this.localDb.community_members.find((m) => m.email.trim().toLowerCase() === email)
+    if (existing) {
+      existing.full_name = input.full_name
+      existing.role_label = input.role_label || 'Miembro de Comunidad'
+      existing.commission_slug = input.commission_slug || null
+      existing.can_watch_classes = Boolean(input.can_watch_classes)
+      this.saveLocalDb()
+      return existing
+    }
+    const created: CommunityMember = {
+      id: this.nextId(this.localDb.community_members),
+      full_name: input.full_name,
+      email,
+      role_label: input.role_label || 'Miembro de Comunidad',
+      commission_slug: input.commission_slug || null,
+      can_watch_classes: Boolean(input.can_watch_classes),
+      created_at: new Date().toISOString(),
+    }
+    this.localDb.community_members.unshift(created)
+    this.saveLocalDb()
+    return created
+  }
+
+  async updateCommunityMember(
+    id: number,
+    patch: Partial<Pick<CommunityMember, 'full_name' | 'email' | 'role_label' | 'commission_slug' | 'can_watch_classes'>>
+  ): Promise<CommunityMember | null> {
+    const existing = await this.getCommunityMemberById(id)
+    if (!existing) return null
+    const nextEmail = patch.email ? patch.email.trim().toLowerCase() : existing.email
+    if (this.pgPool) {
+      const res = await this.pgPool.query(
+        `update community_members
+         set full_name=$1, email=$2, role_label=$3, commission_slug=$4, can_watch_classes=$5
+         where id=$6 returning *`,
+        [
+          patch.full_name ?? existing.full_name,
+          nextEmail,
+          patch.role_label ?? existing.role_label,
+          patch.commission_slug !== undefined ? patch.commission_slug || null : existing.commission_slug ?? null,
+          patch.can_watch_classes !== undefined ? Boolean(patch.can_watch_classes) : existing.can_watch_classes,
+          id,
+        ]
+      )
+      return res.rows[0] || null
+    }
+    const idx = this.localDb.community_members.findIndex((m) => m.id === id)
+    if (idx === -1) return null
+    this.localDb.community_members[idx] = {
+      ...existing,
+      ...patch,
+      email: nextEmail,
+      commission_slug: patch.commission_slug !== undefined ? patch.commission_slug || null : existing.commission_slug ?? null,
+      can_watch_classes:
+        patch.can_watch_classes !== undefined ? Boolean(patch.can_watch_classes) : existing.can_watch_classes,
+      id,
+    }
+    this.saveLocalDb()
+    return this.localDb.community_members[idx]
+  }
+
+  async deleteCommunityMember(id: number): Promise<boolean> {
+    if (this.pgPool) {
+      const res = await this.pgPool.query('delete from community_members where id = $1', [id])
+      return (res.rowCount ?? 0) > 0
+    }
+    const before = this.localDb.community_members.length
+    this.localDb.community_members = this.localDb.community_members.filter((m) => m.id !== id)
+    if (this.localDb.community_members.length !== before) {
+      this.saveLocalDb()
+      return true
+    }
+    return false
   }
 
   async deleteEnrollment(id: number): Promise<boolean> {

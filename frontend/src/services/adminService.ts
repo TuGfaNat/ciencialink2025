@@ -35,6 +35,17 @@ export interface AdminEnrollment {
   student_email: string
   student_phone: string
   status: 'pending' | 'confirmed' | 'paid'
+  has_class_access?: boolean
+  created_at: string
+}
+
+export interface CommunityMember {
+  id: number
+  full_name: string
+  email: string
+  role_label: string
+  commission_slug?: string | null
+  can_watch_classes: boolean
   created_at: string
 }
 
@@ -305,6 +316,53 @@ export const AdminService = {
       method: 'PATCH',
       headers: getHeaders(),
       body: JSON.stringify({ status }),
+    })
+    await handleResponse(res)
+  },
+
+  async updateEnrollmentAccess(id: number, has_class_access: boolean): Promise<void> {
+    const res = await fetch(`${API_BASE_URL}/api/admin/enrollments/${id}`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+      body: JSON.stringify({ has_class_access }),
+    })
+    await handleResponse(res)
+  },
+
+  // ---- Miembros de Comunidad & Encargados (Banderas de Acceso) ----
+  async getMembers(): Promise<CommunityMember[]> {
+    const res = await fetch(`${API_BASE_URL}/api/admin/members`, { headers: getHeaders() })
+    const json = await handleResponse<{ data: CommunityMember[] }>(res)
+    return json.data
+  },
+
+  async createMember(payload: Omit<CommunityMember, 'id' | 'created_at'>): Promise<CommunityMember> {
+    const res = await fetch(`${API_BASE_URL}/api/admin/members`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(payload),
+    })
+    const json = await handleResponse<{ data: CommunityMember }>(res)
+    return json.data
+  },
+
+  async updateMember(
+    id: number,
+    payload: Partial<Omit<CommunityMember, 'id' | 'created_at'>>
+  ): Promise<CommunityMember> {
+    const res = await fetch(`${API_BASE_URL}/api/admin/members/${id}`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+      body: JSON.stringify(payload),
+    })
+    const json = await handleResponse<{ data: CommunityMember }>(res)
+    return json.data
+  },
+
+  async deleteMember(id: number): Promise<void> {
+    const res = await fetch(`${API_BASE_URL}/api/admin/members/${id}`, {
+      method: 'DELETE',
+      headers: getHeaders(),
     })
     await handleResponse(res)
   },

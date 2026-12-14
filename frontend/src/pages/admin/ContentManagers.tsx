@@ -34,6 +34,7 @@ import {
   useDisclosure,
   useToast,
   Progress,
+  Switch,
 } from '@chakra-ui/react'
 import { Edit2, ExternalLink, Plus, Trash2 } from 'lucide-react'
 import { Link as RouterLink } from 'react-router-dom'
@@ -45,6 +46,7 @@ import {
   AdminEnrollment,
   AdminService,
   AdminUser,
+  CommunityMember,
   NewsletterSubscriber,
 } from '../../services/adminService'
 
@@ -680,37 +682,219 @@ export const PapersManager = ({
 }
 
 // ============================================================================
-// 4. INSCRIPCIONES Y NEWSLETTER
+// 4. INSCRIPCIONES, BANDERAS DE ACCESO (MIEMBROS / ENCARGADOS) Y NEWSLETTER
 // ============================================================================
 export const EnrollmentsManager = ({
+  user,
+  commissions,
   enrollments,
+  members,
   subscribers,
   onRefresh,
 }: {
+  user: AdminUser
+  commissions: Commission[]
   enrollments: AdminEnrollment[]
+  members: CommunityMember[]
   subscribers: NewsletterSubscriber[]
   onRefresh: () => Promise<void>
 }) => {
   const toast = useToast()
+  const isCoordinator = user.role === 'coordinator' && Boolean(user.commission_slug)
+  const { isOpen, onOpen, onClose } = useDisclosure()
+  const [savingMember, setSavingMember] = useState(false)
+  const [memberForm, setMemberForm] = useState({
+    full_name: '',
+    email: '',
+    role_label: 'Miembro de Comunidad',
+    commission_slug: isCoordinator ? user.commission_slug || '' : '',
+    can_watch_classes: true,
+  })
 
   const handleStatusChange = async (id: number, status: 'pending' | 'confirmed' | 'paid') => {
     try {
       await AdminService.updateEnrollmentStatus(id, status)
-      toast({ title: 'Estado de inscripción actualizado', status: 'success', duration: 2000 })
+      toast({
+        title: status === 'paid' ? 'Pago confirmado y acceso a clases habilitado' : 'Estado de inscripción actualizado',
+        status: 'success',
+        duration: 2500,
+      })
       await onRefresh()
     } catch (err: unknown) {
       toast({ title: 'Error', description: err instanceof Error ? err.message : 'Ocurrió un error.', status: 'error' })
     }
   }
 
+  const handleToggleEnrollmentAccess = async (e: AdminEnrollment) => {
+    const nextVal = !(e.has_class_access || e.status === 'paid')
+    try {
+      await AdminService.updateEnrollmentAccess(e.id, nextVal)
+      toast({
+        title: nextVal ? `Acceso a clases activado para ${e.student_name}` : `Acceso desactivado para ${e.student_name}`,
+        status: 'info',
+        duration: 2000,
+      })
+      await onRefresh()
+    } catch (err: unknown) {
+      toast({ title: 'Error', description: err instanceof Error ? err.message : 'No se pudo cambiar la bandera.', status: 'error' })
+    }
+  }
+
+  const handleToggleMemberAccess = async (m: CommunityMember) => {
+    try {
+      await AdminService.updateMember(m.id, { can_watch_classes: !m.can_watch_classes })
+      toast({
+        title: !m.can_watch_classes
+          ? `Bandera activada: ${m.full_name} ya puede ver clases`
+          : `Bandera desactivada: ${m.full_name} sin acceso a clases`,
+        status: 'info',
+        duration: 2200,
+      })
+      await onRefresh()
+    } catch (err: unknown) {
+      toast({ title: 'Error', description: err instanceof Error ? err.message : 'No se pudo actualizar.', status: 'error' })
+    }
+  }
+
+  const handleCreateMember = async () => {
+    if (!memberForm.full_name.trim() || !memberForm.email.trim()) {
+      toast({ title: 'Completa nombre y correo electrónico', status: 'warning' })
+      return
+    }
+    setSavingMember(true)
+    try {
+      await AdminService.createMember({
+        full_name: memberForm.full_name.trim(),
+        email: memberForm.email.trim().toLowerCase(),
+        role_label: memberForm.role_label.trim() || 'Miembro de Comunidad',
+        commission_slug: memberForm.commission_slug || null,
+        can_watch_classes: memberForm.can_watch_classes,
+      })
+      toast({ title: 'Miembro / encargado registrado', status: 'success' })
+      setMemberForm({
+        full_name: '',
+        email: '',
+        role_label: 'Miembro de Comunidad',
+        commission_slug: isCoordinator ? user.commission_slug || '' : '',
+        can_watch_classes: true,
+      })
+      onClose()
+      await onRefresh()
+    } catch (err: unknown) {
+      toast({ title: 'Error', description: err instanceof Error ? err.message : 'No se pudo registrar.', status: 'error' })
+    } finally {
+      setSavingMember(false)
+    }
+  }
+
   return (
     <VStack spacing={8} align="stretch">
+      {/* 1. Banderas de Miembros de Comunidad & Encargados */}
+      <Box>
+        <Flex justify="space-between" align="center" mb={4} flexWrap="wrap" gap={3}>
+          <Box>
+            <Heading size="lg" color="#132F42" mb={1}>
+              Miembros de Comunidad & Encargados ({members.length})
+            </Heading>
+            <Text fontSize="sm" color="gray.600">
+              Controla con la bandera quién SÍ y quién NO puede ver las clases grabadas (Admins y Líderes de Comisión ya tienen acceso automático).
+            </Text>
+          </Box>
+          <Button colorScheme="brand" size="sm" leftIcon={<Plus size={16} />} onClick={onOpen}>
+            Agregar Miembro / Encargado
+          </Button>
+        </Flex>
+
+        <Box bg="white" borderRadius="xl" boxShadow="sm" overflow="hidden">
+          <TableContainer>
+            <Table size="sm">
+              <Thead bg="gray.50">
+                <Tr>
+                  <Th>Nombre / Correo</Th>
+                  <Th>Rol</Th>
+                  <Th>Alcance</Th>
+                  <Th>Bandera Acceso Clases</Th>
+                  <Th textAlign="right">Acciones</Th>
+                </Tr>
+              </Thead>
+              <Tbody>
+                {members.map((m) => {
+                  const comm = commissions.find((c) => c.slug === m.commission_slug)
+                  return (
+                    <Tr key={m.id}>
+                      <Td>
+                        <Text fontWeight="700" color="#132F42">{m.full_name}</Text>
+                        <Text fontSize="xs" color="gray.500">{m.email}</Text>
+                      </Td>
+                      <Td>
+                        <Badge colorScheme="purple" fontSize="2xs">{m.role_label}</Badge>
+                      </Td>
+                      <Td fontSize="xs">
+                        {comm ? (
+                          <Badge bg={comm.color} color="white" fontSize="2xs">{comm.short_name}</Badge>
+                        ) : (
+                          <Badge colorScheme="blue" fontSize="2xs">Todas las comisiones</Badge>
+                        )}
+                      </Td>
+                      <Td>
+                        <HStack spacing={2}>
+                          <Switch
+                            size="sm"
+                            colorScheme="green"
+                            isChecked={m.can_watch_classes}
+                            onChange={() => handleToggleMemberAccess(m)}
+                          />
+                          <Badge colorScheme={m.can_watch_classes ? 'green' : 'red'} fontSize="2xs">
+                            {m.can_watch_classes ? 'Habilitado' : 'Bloqueado'}
+                          </Badge>
+                        </HStack>
+                      </Td>
+                      <Td textAlign="right">
+                        <IconButton
+                          aria-label="Eliminar miembro"
+                          icon={<Trash2 size={15} />}
+                          size="xs"
+                          colorScheme="red"
+                          variant="ghost"
+                          onClick={async () => {
+                            if (!window.confirm(`¿Eliminar a "${m.full_name}"?`)) return
+                            try {
+                              await AdminService.deleteMember(m.id)
+                              toast({ title: 'Miembro eliminado', status: 'info' })
+                              await onRefresh()
+                            } catch (err: unknown) {
+                              toast({
+                                title: 'Error',
+                                description: err instanceof Error ? err.message : 'No se pudo eliminar.',
+                                status: 'error',
+                              })
+                            }
+                          }}
+                        />
+                      </Td>
+                    </Tr>
+                  )
+                })}
+                {members.length === 0 && (
+                  <Tr>
+                    <Td colSpan={5} textAlign="center" py={8} color="gray.500">
+                      Sin miembros registrados todavía.
+                    </Td>
+                  </Tr>
+                )}
+              </Tbody>
+            </Table>
+          </TableContainer>
+        </Box>
+      </Box>
+
+      {/* 2. Inscripciones a Cursos + Bandera Acceso a Clases */}
       <Box>
         <Heading size="lg" color="#132F42" mb={1}>
           Inscripciones a Cursos ({enrollments.length})
         </Heading>
         <Text fontSize="sm" color="gray.600" mb={4}>
-          Gestiona el estado de confirmación y pago de estudiantes inscritos.
+          Al marcar como &quot;Pagado&quot; o activar la bandera, el estudiante puede ingresar con su correo en /clases para ver las grabaciones de su curso.
         </Text>
 
         <Box bg="white" borderRadius="xl" boxShadow="sm" overflow="hidden">
@@ -722,60 +906,77 @@ export const EnrollmentsManager = ({
                   <Th>Contacto</Th>
                   <Th>Curso</Th>
                   <Th>Estado</Th>
+                  <Th>Acceso Clases</Th>
                   <Th textAlign="right">Acciones</Th>
                 </Tr>
               </Thead>
               <Tbody>
-                {enrollments.map((e) => (
-                  <Tr key={e.id}>
-                    <Td fontWeight="700" color="#132F42">{e.student_name}</Td>
-                    <Td>
-                      <Text fontSize="xs">{e.student_email}</Text>
-                      <Text fontSize="2xs" color="gray.500">{e.student_phone}</Text>
-                    </Td>
-                    <Td fontSize="xs">{e.course_title}</Td>
-                    <Td>
-                      <Select
-                        size="xs"
-                        w="130px"
-                        value={e.status}
-                        onChange={(ev) =>
-                          handleStatusChange(e.id, ev.target.value as 'pending' | 'confirmed' | 'paid')
-                        }
-                      >
-                        <option value="pending">Pendiente</option>
-                        <option value="confirmed">Confirmado</option>
-                        <option value="paid">Pagado</option>
-                      </Select>
-                    </Td>
-                    <Td textAlign="right">
-                      <IconButton
-                        aria-label="Eliminar inscripción"
-                        icon={<Trash2 size={15} />}
-                        size="xs"
-                        colorScheme="red"
-                        variant="ghost"
-                        onClick={async () => {
-                          if (!window.confirm('¿Eliminar esta inscripción?')) return
-                          try {
-                            await AdminService.deleteEnrollment(e.id)
-                            toast({ title: 'Inscripción eliminada', status: 'info' })
-                            await onRefresh()
-                          } catch (err: unknown) {
-                            toast({
-                              title: 'Error al eliminar',
-                              description: err instanceof Error ? err.message : 'No se pudo eliminar.',
-                              status: 'error',
-                            })
+                {enrollments.map((e) => {
+                  const hasAccess = Boolean(e.has_class_access || e.status === 'paid')
+                  return (
+                    <Tr key={e.id}>
+                      <Td fontWeight="700" color="#132F42">{e.student_name}</Td>
+                      <Td>
+                        <Text fontSize="xs">{e.student_email}</Text>
+                        <Text fontSize="2xs" color="gray.500">{e.student_phone}</Text>
+                      </Td>
+                      <Td fontSize="xs">{e.course_title}</Td>
+                      <Td>
+                        <Select
+                          size="xs"
+                          w="130px"
+                          value={e.status}
+                          onChange={(ev) =>
+                            handleStatusChange(e.id, ev.target.value as 'pending' | 'confirmed' | 'paid')
                           }
-                        }}
-                      />
-                    </Td>
-                  </Tr>
-                ))}
+                        >
+                          <option value="pending">Pendiente</option>
+                          <option value="confirmed">Confirmado</option>
+                          <option value="paid">Pagado</option>
+                        </Select>
+                      </Td>
+                      <Td>
+                        <HStack spacing={2}>
+                          <Switch
+                            size="sm"
+                            colorScheme="green"
+                            isChecked={hasAccess}
+                            onChange={() => handleToggleEnrollmentAccess(e)}
+                          />
+                          <Badge colorScheme={hasAccess ? 'green' : 'gray'} fontSize="2xs">
+                            {hasAccess ? 'Sí' : 'No'}
+                          </Badge>
+                        </HStack>
+                      </Td>
+                      <Td textAlign="right">
+                        <IconButton
+                          aria-label="Eliminar inscripción"
+                          icon={<Trash2 size={15} />}
+                          size="xs"
+                          colorScheme="red"
+                          variant="ghost"
+                          onClick={async () => {
+                            if (!window.confirm('¿Eliminar esta inscripción?')) return
+                            try {
+                              await AdminService.deleteEnrollment(e.id)
+                              toast({ title: 'Inscripción eliminada', status: 'info' })
+                              await onRefresh()
+                            } catch (err: unknown) {
+                              toast({
+                                title: 'Error al eliminar',
+                                description: err instanceof Error ? err.message : 'No se pudo eliminar.',
+                                status: 'error',
+                              })
+                            }
+                          }}
+                        />
+                      </Td>
+                    </Tr>
+                  )
+                })}
                 {enrollments.length === 0 && (
                   <Tr>
-                    <Td colSpan={5} textAlign="center" py={8} color="gray.500">
+                    <Td colSpan={6} textAlign="center" py={8} color="gray.500">
                       Sin inscripciones registradas todavía.
                     </Td>
                   </Tr>
@@ -785,6 +986,83 @@ export const EnrollmentsManager = ({
           </TableContainer>
         </Box>
       </Box>
+
+      {/* Modal Nuevo Miembro / Encargado */}
+      <Modal isOpen={isOpen} onClose={onClose} size="lg" isCentered scrollBehavior="inside">
+        <ModalOverlay />
+        <ModalContent>
+          <ModalHeader>Agregar Miembro de Comunidad o Encargado</ModalHeader>
+          <ModalCloseButton />
+          <ModalBody pb={6}>
+            <VStack spacing={4}>
+              <FormControl isRequired>
+                <FormLabel fontSize="sm">Nombre completo</FormLabel>
+                <Input
+                  placeholder="Ej. Camila Rocha"
+                  value={memberForm.full_name}
+                  onChange={(e) => setMemberForm({ ...memberForm, full_name: e.target.value })}
+                />
+              </FormControl>
+              <FormControl isRequired>
+                <FormLabel fontSize="sm">Correo electrónico (con el que validará su acceso)</FormLabel>
+                <Input
+                  type="email"
+                  placeholder="nombre@ejemplo.com"
+                  value={memberForm.email}
+                  onChange={(e) => setMemberForm({ ...memberForm, email: e.target.value })}
+                />
+              </FormControl>
+              <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={4} w="full">
+                <FormControl>
+                  <FormLabel fontSize="sm">Rol / Etiqueta</FormLabel>
+                  <Select
+                    value={memberForm.role_label}
+                    onChange={(e) => setMemberForm({ ...memberForm, role_label: e.target.value })}
+                  >
+                    <option value="Miembro de Comunidad">Miembro de Comunidad</option>
+                    <option value="Gente Encargada / Mentor">Gente Encargada / Mentor (acceso total)</option>
+                    <option value="Docente Invitado">Docente Invitado (acceso total)</option>
+                    <option value="Becado STEM">Becado STEM</option>
+                  </Select>
+                </FormControl>
+                <FormControl>
+                  <FormLabel fontSize="sm">Comisión (opcional)</FormLabel>
+                  <Select
+                    value={memberForm.commission_slug}
+                    isDisabled={isCoordinator}
+                    onChange={(e) => setMemberForm({ ...memberForm, commission_slug: e.target.value })}
+                  >
+                    <option value="">Todas las comisiones</option>
+                    {commissions.map((c) => (
+                      <option key={c.slug} value={c.slug}>
+                        {c.short_name}
+                      </option>
+                    ))}
+                  </Select>
+                </FormControl>
+              </SimpleGrid>
+              <FormControl display="flex" alignItems="center">
+                <FormLabel mb="0" fontSize="sm">
+                  Bandera activa: permitir ver clases grabadas
+                </FormLabel>
+                <Switch
+                  colorScheme="green"
+                  isChecked={memberForm.can_watch_classes}
+                  onChange={(e) => setMemberForm({ ...memberForm, can_watch_classes: e.target.checked })}
+                />
+              </FormControl>
+            </VStack>
+          </ModalBody>
+          <ModalFooter>
+            <Button variant="ghost" mr={3} onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button colorScheme="brand" onClick={handleCreateMember} isLoading={savingMember}>
+              Guardar
+            </Button>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
 
       <Box>
         <Heading size="md" color="#132F42" mb={3}>
