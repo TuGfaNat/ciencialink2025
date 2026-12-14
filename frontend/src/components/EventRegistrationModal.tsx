@@ -67,7 +67,7 @@ export const EventRegistrationModal = ({ isOpen, onClose, eventName }: EventRegi
         isClosable: true,
       })
       onClose()
-    } catch (error) {
+    } catch {
       toast({
         title: 'Error',
         description: "Hubo un problema al registrarte. Intenta nuevamente.",

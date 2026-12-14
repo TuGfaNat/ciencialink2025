@@ -35,6 +35,7 @@ import {
   Menu,
   PlayCircle,
   Eye,
+  type LucideIcon,
 } from 'lucide-react'
 import { Link as RouterLink } from 'react-router-dom'
 import Logo from '../../components/Logo'
@@ -69,7 +70,7 @@ type AdminSection =
   | 'papers'
   | 'enrollments'
 
-const NAV_ITEMS: { id: AdminSection; label: string; icon: any }[] = [
+const NAV_ITEMS: { id: AdminSection; label: string; icon: LucideIcon }[] = [
   { id: 'overview', label: 'Resumen General', icon: LayoutDashboard },
   { id: 'classes', label: 'Clases Grabadas', icon: Video },
   { id: 'courses', label: 'Cursos por Comisión', icon: BookOpen },

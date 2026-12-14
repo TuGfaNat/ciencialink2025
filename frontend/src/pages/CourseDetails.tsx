@@ -57,7 +57,7 @@ const CourseDetails = () => {
       toast({ title: '¡Inscripción Exitosa!', description: 'Nos pondremos en contacto contigo pronto.', status: 'success', duration: 5000 })
       onClose()
       setFormData({ name: '', email: '', phone: '', countryCode: '+591' })
-    } catch (error) {
+    } catch {
       toast({ title: 'Error', description: 'Hubo un problema al inscribirte. Intenta de nuevo.', status: 'error' })
     } finally {
       setSubmitting(false)

@@ -226,10 +226,10 @@ export const RecordedClassesManager = ({
         status: 'success',
         duration: 4000,
       })
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast({
         title: 'Error subiendo video',
-        description: err.message,
+        description: err instanceof Error ? err.message : 'No se pudo subir el video.',
         status: 'error',
         duration: 5000,
       })
@@ -275,8 +275,8 @@ export const RecordedClassesManager = ({
       }
       onClose()
       await onRefresh()
-    } catch (err: any) {
-      toast({ title: 'Error al guardar', description: err.message, status: 'error' })
+    } catch (err: unknown) {
+      toast({ title: 'Error al guardar', description: err instanceof Error ? err.message : 'No se pudo guardar.', status: 'error' })
     } finally {
       setSaving(false)
     }
@@ -291,8 +291,8 @@ export const RecordedClassesManager = ({
         status: 'info',
         duration: 2000,
       })
-    } catch (err: any) {
-      toast({ title: 'Error', description: err.message, status: 'error' })
+    } catch (err: unknown) {
+      toast({ title: 'Error', description: err instanceof Error ? err.message : 'Ocurrió un error.', status: 'error' })
     }
   }
 
@@ -302,8 +302,8 @@ export const RecordedClassesManager = ({
       await AdminService.deleteRecordedClass(rc.id)
       toast({ title: 'Clase eliminada', status: 'info' })
       await onRefresh()
-    } catch (err: any) {
-      toast({ title: 'Error al eliminar', description: err.message, status: 'error' })
+    } catch (err: unknown) {
+      toast({ title: 'Error al eliminar', description: err instanceof Error ? err.message : 'No se pudo eliminar.', status: 'error' })
     }
   }
 

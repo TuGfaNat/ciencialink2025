@@ -6,11 +6,16 @@ services:
     container_name: ciencialink-db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ciencialink
-      POSTGRES_PASSWORD: ciencialink_secret_pass_2026
-      POSTGRES_DB: ciencialink
+      POSTGRES_USER: ${POSTGRES_USER:-ciencialink}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ciencialink_secret_pass_2026}
+      POSTGRES_DB: ${POSTGRES_DB:-ciencialink}
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ciencialink} -d ${POSTGRES_DB:-ciencialink}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     deploy:
       resources:
         limits:
@@ -25,10 +30,18 @@ services:
     environment:
       - PORT=4000
       - NODE_ENV=production
-      - FRONTEND_URL=*
-      - DATABASE_URL=postgres://ciencialink:ciencialink_secret_pass_2026@db:5432/ciencialink
+      - FRONTEND_URL=${FRONTEND_URL:-*}
+      - DATABASE_URL=postgres://${POSTGRES_USER:-ciencialink}:${POSTGRES_PASSWORD:-ciencialink_secret_pass_2026}@db:5432/${POSTGRES_DB:-ciencialink}
+      - ADMIN_SECRET=${ADMIN_SECRET:-ciencialink-bolivia-admin-secret-2026}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-admin@ciencialink.bo}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-CienciaLink2026!}
+      - COORDINATOR_PASSWORD=${COORDINATOR_PASSWORD:-Comision2026!}
+    volumes:
+      - backend_uploads:/app/uploads
+      - backend_data:/app/data
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     deploy:
       resources:
         limits:
@@ -49,3 +62,5 @@ services:
 
 volumes:
   pgdata:
+  backend_uploads:
+  backend_data:

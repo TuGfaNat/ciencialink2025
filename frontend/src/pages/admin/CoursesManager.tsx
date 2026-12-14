@@ -121,8 +121,8 @@ export const CoursesManager = ({
       }
       onClose()
       await onRefresh()
-    } catch (err: any) {
-      toast({ title: 'Error', description: err.message, status: 'error' })
+    } catch (err: unknown) {
+      toast({ title: 'Error', description: err instanceof Error ? err.message : 'Ocurrió un error.', status: 'error' })
     } finally {
       setSaving(false)
     }
@@ -141,8 +141,8 @@ export const CoursesManager = ({
       await AdminService.deleteCourse(course.id)
       toast({ title: 'Curso eliminado', status: 'info' })
       await onRefresh()
-    } catch (err: any) {
-      toast({ title: 'Error', description: err.message, status: 'error' })
+    } catch (err: unknown) {
+      toast({ title: 'Error', description: err instanceof Error ? err.message : 'Ocurrió un error.', status: 'error' })
     }
   }
 

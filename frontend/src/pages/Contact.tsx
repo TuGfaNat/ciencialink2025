@@ -58,7 +58,7 @@ const Contact = () => {
         isClosable: true,
       })
       form.reset()
-    } catch (error) {
+    } catch {
       toast({
         title: 'Error',
         description: "Hubo un problema al enviar tu mensaje. Intenta nuevamente.",

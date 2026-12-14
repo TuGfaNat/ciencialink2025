@@ -66,7 +66,7 @@ const PurchaseModal = ({ isOpen, onClose, itemTitle, itemPrice, onSubmit }: Purc
     }
   }
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value })
   }
 
@@ -109,7 +109,7 @@ const PurchaseModal = ({ isOpen, onClose, itemTitle, itemPrice, onSubmit }: Purc
                     name="countryCode" 
                     w="120px" 
                     value={formData.countryCode} 
-                    onChange={handleChange as any}
+                    onChange={handleChange}
                   >
                     <option value="+591">🇧🇴 +591</option>
                     <option value="+51">🇵🇪 +51</option>

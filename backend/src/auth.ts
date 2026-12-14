@@ -52,7 +52,9 @@ export const verifyAdminToken = (token: string): AdminUser | null => {
     if (parts.length !== 3) return null
     const [header, body, signature] = parts
     const expected = sign(`${header}.${body}`)
-    if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) {
+    const sigBuf = Buffer.from(signature)
+    const expBuf = Buffer.from(expected)
+    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
       return null
     }
     const payload = JSON.parse(base64UrlDecode(body)) as TokenPayload

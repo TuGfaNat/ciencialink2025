@@ -6,6 +6,7 @@ import {
   CommissionPost,
   Course,
   Enrollment,
+  Milestone,
   NewsletterSubscriber,
   Project,
   RecordedClass,
@@ -22,6 +23,7 @@ interface LocalDatabase {
   scientific_papers: ScientificPaper[]
   enrollments: Enrollment[]
   newsletter_subscribers: NewsletterSubscriber[]
+  milestones: Milestone[]
 }
 
 const DATA_DIR = path.resolve(__dirname, '../data')
@@ -497,20 +499,65 @@ const SEED_ENROLLMENTS: Enrollment[] = [
   },
 ]
 
+const SEED_MILESTONES: Milestone[] = [
+  {
+    id: 1,
+    year: '2024',
+    date_str: 'Noviembre 2024',
+    title: 'Nacimiento de CienciaLink Bolivia',
+    description: 'Consolidación del núcleo fundador de estudiantes, docentes e ingenieros apasionados por democratizar la educación científica en el país.',
+    category: 'Logro',
+    impact_metric: '15 Pioneros Fundadores',
+    image_url: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=600',
+  },
+  {
+    id: 2,
+    year: '2025',
+    date_str: 'Mayo 2025',
+    title: 'Primera Semana STEM Bolivia',
+    description: 'Jornada nacional de talleres prácticos de robótica, electrónica, diseño 3D e inteligencia artificial para jóvenes escolares.',
+    category: 'Evento',
+    impact_metric: '+600 Estudiantes',
+    image_url: 'https://images.unsplash.com/photo-1511578314322-379afb476865?w=600',
+  },
+  {
+    id: 3,
+    year: '2025',
+    date_str: 'Agosto 2025',
+    title: 'Convenio con Fundación Patiño y UMSA',
+    description: 'Acuerdos de cooperación académica para facilitación de espacios de laboratorio, mentores y certámenes formativos.',
+    category: 'Convenio',
+    impact_metric: '2 Convenios Clave',
+    image_url: 'https://images.unsplash.com/photo-1521737711867-e3b97375f902?w=600',
+  },
+  {
+    id: 4,
+    year: '2026',
+    date_str: 'Enero 2026',
+    title: 'Lanzamiento del Torneo LINKUP & Alianza MakerLink',
+    description: 'Certamen interdepartamental de prototipado tecnológico y articulación con MakerLink para manufactura y fabricación aditiva.',
+    category: 'Evento',
+    impact_metric: '40 Equipos Competidores',
+    image_url: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=600',
+  },
+]
+
+const SEED_WALL_POSTS: CommissionPost[] = [
+  {
+    id: 1,
+    commission_slug: 'ia',
+    author_name: 'MSc. Roberto Mendoza',
+    author_role: 'Coordinador de IA',
+    content: 'Ya están disponibles las clases grabadas del Módulo 1 de Python y el inicio de LLMs en la nueva Videoteca.',
+    tags: ['Anuncio', 'Clases', 'IA'],
+    likes_count: 14,
+    created_at: new Date().toLocaleDateString('es-BO'),
+  },
+]
+
 const createInitialLocalDb = (): LocalDatabase => ({
   commissions: [...SEED_COMMISSIONS],
-  commission_wall_posts: [
-    {
-      id: 1,
-      commission_slug: 'ia',
-      author_name: 'MSc. Roberto Mendoza',
-      author_role: 'Coordinador de IA',
-      content: 'Ya están disponibles las clases grabadas del Módulo 1 de Python y el inicio de LLMs en la nueva Videoteca.',
-      tags: ['Anuncio', 'Clases', 'IA'],
-      likes_count: 14,
-      created_at: new Date().toLocaleDateString('es-BO'),
-    },
-  ],
+  commission_wall_posts: [...SEED_WALL_POSTS],
   courses: [...SEED_COURSES],
   recorded_classes: [...SEED_RECORDED_CLASSES],
   projects: [...SEED_PROJECTS],
@@ -525,6 +572,7 @@ const createInitialLocalDb = (): LocalDatabase => ({
       created_at: '2026-11-01T12:00:00.000Z',
     },
   ],
+  milestones: [...SEED_MILESTONES],
 })
 
 export const detectVideoSource = (url: string): VideoSource => {
@@ -583,6 +631,7 @@ class DataStore {
           scientific_papers: parsed.scientific_papers ?? fallback.scientific_papers,
           enrollments: parsed.enrollments ?? fallback.enrollments,
           newsletter_subscribers: parsed.newsletter_subscribers ?? fallback.newsletter_subscribers,
+          milestones: parsed.milestones?.length ? parsed.milestones : fallback.milestones,
         }
       }
       const initial = createInitialLocalDb()
@@ -611,6 +660,20 @@ class DataStore {
 
   public async init(): Promise<void> {
     if (!this.pgPool) return
+    const maxAttempts = 5
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        await this.pgPool.query('select 1')
+        break
+      } catch (err: any) {
+        if (attempt === maxAttempts) {
+          console.error('[DB] No se pudo conectar a PostgreSQL tras varios intentos:', err.message)
+          return
+        }
+        console.warn(`[DB] Esperando a PostgreSQL (intento ${attempt}/${maxAttempts})...`)
+        await new Promise((resolve) => setTimeout(resolve, 2000))
+      }
+    }
     try {
       await this.pgPool.query(`
         create table if not exists commissions (
@@ -719,6 +782,18 @@ class DataStore {
           interest_area text,
           created_at timestamp with time zone default now()
         );
+
+        create table if not exists milestones (
+          id serial primary key,
+          year text not null,
+          date_str text not null,
+          title text not null,
+          description text not null,
+          category text not null,
+          impact_metric text,
+          image_url text,
+          created_at timestamp with time zone default now()
+        );
       `)
 
       const commCount = await this.pgPool.query('select count(*) from commissions')
@@ -750,6 +825,50 @@ class DataStore {
             `insert into recorded_classes (commission_slug, course_id, title, description, module_name, class_number, video_url, video_source, thumbnail_url, duration, instructor, resources_url, recorded_date, is_published, views_count)
              values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
             [rc.commission_slug, rc.course_id, rc.title, rc.description, rc.module_name, rc.class_number, rc.video_url, rc.video_source, rc.thumbnail_url, rc.duration, rc.instructor, rc.resources_url, rc.recorded_date, rc.is_published, rc.views_count]
+          )
+        }
+      }
+
+      const projectsCount = await this.pgPool.query('select count(*) from projects')
+      if (parseInt(projectsCount.rows[0].count, 10) === 0) {
+        for (const p of SEED_PROJECTS) {
+          await this.pgPool.query(
+            `insert into projects (title, description, commission_slug, stage, progress_pct, image_url, leader, tags)
+             values ($1,$2,$3,$4,$5,$6,$7,$8)`,
+            [p.title, p.description, p.commission_slug, p.stage, p.progress_pct, p.image_url, p.leader, p.tags]
+          )
+        }
+      }
+
+      const papersCount = await this.pgPool.query('select count(*) from scientific_papers')
+      if (parseInt(papersCount.rows[0].count, 10) === 0) {
+        for (const paper of SEED_PAPERS) {
+          await this.pgPool.query(
+            `insert into scientific_papers (title, abstract, authors, commission_slug, category, published_date, doi, pdf_url, downloads_count)
+             values ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+            [paper.title, paper.abstract, paper.authors, paper.commission_slug, paper.category, paper.published_date, paper.doi || '', paper.pdf_url || '#', paper.downloads_count || 0]
+          )
+        }
+      }
+
+      const wallCount = await this.pgPool.query('select count(*) from commission_wall_posts')
+      if (parseInt(wallCount.rows[0].count, 10) === 0) {
+        for (const post of SEED_WALL_POSTS) {
+          await this.pgPool.query(
+            `insert into commission_wall_posts (commission_slug, author_name, author_role, content, tags, likes_count)
+             values ($1,$2,$3,$4,$5,$6)`,
+            [post.commission_slug, post.author_name, post.author_role, post.content, post.tags, post.likes_count]
+          )
+        }
+      }
+
+      const milestonesCount = await this.pgPool.query('select count(*) from milestones')
+      if (parseInt(milestonesCount.rows[0].count, 10) === 0) {
+        for (const m of SEED_MILESTONES) {
+          await this.pgPool.query(
+            `insert into milestones (year, date_str, title, description, category, impact_metric, image_url)
+             values ($1,$2,$3,$4,$5,$6,$7)`,
+            [m.year, m.date_str, m.title, m.description, m.category, m.impact_metric || '', m.image_url || '']
           )
         }
       }
@@ -918,6 +1037,12 @@ class DataStore {
           id,
         ]
       )
+      if (patch.commission_slug && patch.commission_slug !== current.commission_slug) {
+        await this.pgPool.query(
+          'update recorded_classes set commission_slug = $1 where course_id = $2',
+          [patch.commission_slug, id]
+        )
+      }
       return { ...res.rows[0], price: Number(res.rows[0].price) }
     }
     const idx = this.localDb.courses.findIndex((c) => c.id === id)
@@ -1150,6 +1275,14 @@ class DataStore {
     return [...list].sort((a, b) => b.progress_pct - a.progress_pct)
   }
 
+  async getProjectById(id: number): Promise<Project | null> {
+    if (this.pgPool) {
+      const res = await this.pgPool.query('select * from projects where id = $1', [id])
+      return res.rows[0] || null
+    }
+    return this.localDb.projects.find((p) => p.id === id) || null
+  }
+
   async createProject(input: Omit<Project, 'id' | 'created_at'>): Promise<Project> {
     if (this.pgPool) {
       const res = await this.pgPool.query(
@@ -1238,6 +1371,14 @@ class DataStore {
     return [...list].sort((a, b) => b.id - a.id)
   }
 
+  async getPaperById(id: number): Promise<ScientificPaper | null> {
+    if (this.pgPool) {
+      const res = await this.pgPool.query('select * from scientific_papers where id = $1', [id])
+      return res.rows[0] || null
+    }
+    return this.localDb.scientific_papers.find((p) => p.id === id) || null
+  }
+
   async createPaper(input: Omit<ScientificPaper, 'id' | 'downloads_count' | 'created_at'>): Promise<ScientificPaper> {
     if (this.pgPool) {
       const res = await this.pgPool.query(
@@ -1310,6 +1451,14 @@ class DataStore {
     return [...this.localDb.enrollments].sort((a, b) => b.id - a.id)
   }
 
+  async getEnrollmentById(id: number): Promise<Enrollment | null> {
+    if (this.pgPool) {
+      const res = await this.pgPool.query('select * from enrollments where id = $1', [id])
+      return res.rows[0] || null
+    }
+    return this.localDb.enrollments.find((e) => e.id === id) || null
+  }
+
   async createEnrollment(input: Omit<Enrollment, 'id' | 'status' | 'created_at'>): Promise<Enrollment> {
     if (this.pgPool) {
       const res = await this.pgPool.query(
@@ -1360,6 +1509,15 @@ class DataStore {
       return true
     }
     return false
+  }
+
+  // ==================== MILESTONES ====================
+  async getMilestones(): Promise<Milestone[]> {
+    if (this.pgPool) {
+      const res = await this.pgPool.query('select * from milestones order by id asc')
+      return res.rows
+    }
+    return [...this.localDb.milestones].sort((a, b) => a.id - b.id)
   }
 
   // ==================== NEWSLETTER ====================

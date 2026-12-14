@@ -107,6 +107,18 @@ export interface NewsletterSubscriber {
   created_at: string
 }
 
+export interface Milestone {
+  id: number
+  year: string
+  date_str: string
+  title: string
+  description: string
+  category: 'Evento' | 'Convenio' | 'Logro' | 'Expansión'
+  impact_metric?: string
+  image_url?: string
+  created_at?: string
+}
+
 export interface AdminUser {
   email: string
   name: string

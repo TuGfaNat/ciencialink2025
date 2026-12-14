@@ -45,9 +45,6 @@ app.use(morgan('dev'))
 // Servir archivos subidos (con soporte nativo de HTTP Range para video)
 app.use('/uploads', express.static(UPLOADS_DIR))
 
-// Inicialización de BD (PostgreSQL o Local JSON Store)
-store.init()
-
 // ============================================================================
 // HEALTH CHECK
 // ============================================================================
@@ -187,6 +184,16 @@ app.get('/api/papers', async (req: Request, res: Response) => {
   try {
     const commission = typeof req.query.commission === 'string' ? req.query.commission : undefined
     const data = await store.getPapers(commission)
+    return res.json({ source: store.getMode(), data })
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message })
+  }
+})
+
+// 6b. Hitos Institucionales (Milestones)
+app.get('/api/milestones', async (_req: Request, res: Response) => {
+  try {
+    const data = await store.getMilestones()
     return res.json({ source: store.getMode(), data })
   } catch (err: any) {
     return res.status(500).json({ error: err.message })
@@ -375,10 +382,21 @@ app.post('/api/admin/recorded-classes', requireAdmin, async (req: AuthenticatedR
 app.put('/api/admin/recorded-classes/:id', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const id = parseInt(req.params.id, 10)
+    if (Number.isNaN(id)) return res.status(400).json({ error: 'ID inválido.' })
     const existing = await store.getRecordedClassById(id)
     if (!existing) return res.status(404).json({ error: 'Clase grabada no encontrada.' })
     if (!ensureCommissionScope(req.adminUser, existing.commission_slug)) {
       return res.status(403).json({ error: 'No tienes permiso para editar esta clase.' })
+    }
+    if (req.body.commission_slug && !ensureCommissionScope(req.adminUser, req.body.commission_slug)) {
+      return res.status(403).json({ error: 'No tienes permiso para mover esta clase a otra comisión.' })
+    }
+    if (req.body.course_id !== undefined && Number(req.body.course_id) !== existing.course_id) {
+      const targetCourse = await store.getCourseById(Number(req.body.course_id))
+      if (!targetCourse) return res.status(404).json({ error: 'El curso seleccionado no existe.' })
+      if (!ensureCommissionScope(req.adminUser, targetCourse.commission_slug)) {
+        return res.status(403).json({ error: 'No tienes permiso para asignar esta clase al curso seleccionado.' })
+      }
     }
     const updated = await store.updateRecordedClass(id, req.body)
     return res.json({ data: updated })
@@ -390,6 +408,7 @@ app.put('/api/admin/recorded-classes/:id', requireAdmin, async (req: Authenticat
 app.delete('/api/admin/recorded-classes/:id', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const id = parseInt(req.params.id, 10)
+    if (Number.isNaN(id)) return res.status(400).json({ error: 'ID inválido.' })
     const existing = await store.getRecordedClassById(id)
     if (!existing) return res.status(404).json({ error: 'Clase grabada no encontrada.' })
     if (!ensureCommissionScope(req.adminUser, existing.commission_slug)) {
@@ -433,10 +452,14 @@ app.post('/api/admin/courses', requireAdmin, async (req: AuthenticatedRequest, r
 app.put('/api/admin/courses/:id', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const id = parseInt(req.params.id, 10)
+    if (Number.isNaN(id)) return res.status(400).json({ error: 'ID inválido.' })
     const existing = await store.getCourseById(id)
     if (!existing) return res.status(404).json({ error: 'Curso no encontrado.' })
     if (!ensureCommissionScope(req.adminUser, existing.commission_slug)) {
       return res.status(403).json({ error: 'No tienes permiso para editar este curso.' })
+    }
+    if (req.body.commission_slug && !ensureCommissionScope(req.adminUser, req.body.commission_slug)) {
+      return res.status(403).json({ error: 'No tienes permiso para mover este curso a otra comisión.' })
     }
     const updated = await store.updateCourse(id, req.body)
     return res.json({ data: updated })
@@ -448,6 +471,7 @@ app.put('/api/admin/courses/:id', requireAdmin, async (req: AuthenticatedRequest
 app.delete('/api/admin/courses/:id', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const id = parseInt(req.params.id, 10)
+    if (Number.isNaN(id)) return res.status(400).json({ error: 'ID inválido.' })
     const existing = await store.getCourseById(id)
     if (!existing) return res.status(404).json({ error: 'Curso no encontrado.' })
     if (!ensureCommissionScope(req.adminUser, existing.commission_slug)) {
@@ -504,12 +528,20 @@ app.post('/api/admin/projects', requireAdmin, async (req: AuthenticatedRequest, 
 app.put('/api/admin/projects/:id', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const id = parseInt(req.params.id, 10)
+    if (Number.isNaN(id)) return res.status(400).json({ error: 'ID inválido.' })
+    const existing = await store.getProjectById(id)
+    if (!existing) return res.status(404).json({ error: 'Proyecto no encontrado.' })
+    if (!ensureCommissionScope(req.adminUser, existing.commission_slug)) {
+      return res.status(403).json({ error: 'No tienes permiso para editar este proyecto.' })
+    }
+    if (req.body.commission_slug && !ensureCommissionScope(req.adminUser, req.body.commission_slug)) {
+      return res.status(403).json({ error: 'No tienes permiso para mover este proyecto a otra comisión.' })
+    }
     const patch = { ...req.body }
     if (typeof patch.tags === 'string') {
       patch.tags = patch.tags.split(',').map((t: string) => t.trim()).filter(Boolean)
     }
     const updated = await store.updateProject(id, patch)
-    if (!updated) return res.status(404).json({ error: 'Proyecto no encontrado.' })
     return res.json({ data: updated })
   } catch (err: any) {
     return res.status(500).json({ error: err.message })
@@ -519,8 +551,13 @@ app.put('/api/admin/projects/:id', requireAdmin, async (req: AuthenticatedReques
 app.delete('/api/admin/projects/:id', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const id = parseInt(req.params.id, 10)
-    const ok = await store.deleteProject(id)
-    if (!ok) return res.status(404).json({ error: 'Proyecto no encontrado.' })
+    if (Number.isNaN(id)) return res.status(400).json({ error: 'ID inválido.' })
+    const existing = await store.getProjectById(id)
+    if (!existing) return res.status(404).json({ error: 'Proyecto no encontrado.' })
+    if (!ensureCommissionScope(req.adminUser, existing.commission_slug)) {
+      return res.status(403).json({ error: 'No tienes permiso para eliminar este proyecto.' })
+    }
+    await store.deleteProject(id)
     return res.json({ ok: true })
   } catch (err: any) {
     return res.status(500).json({ error: err.message })
@@ -556,8 +593,16 @@ app.post('/api/admin/papers', requireAdmin, async (req: AuthenticatedRequest, re
 app.put('/api/admin/papers/:id', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const id = parseInt(req.params.id, 10)
+    if (Number.isNaN(id)) return res.status(400).json({ error: 'ID inválido.' })
+    const existing = await store.getPaperById(id)
+    if (!existing) return res.status(404).json({ error: 'Publicación no encontrada.' })
+    if (!ensureCommissionScope(req.adminUser, existing.commission_slug)) {
+      return res.status(403).json({ error: 'No tienes permiso para editar esta publicación.' })
+    }
+    if (req.body.commission_slug && !ensureCommissionScope(req.adminUser, req.body.commission_slug)) {
+      return res.status(403).json({ error: 'No tienes permiso para mover esta publicación a otra comisión.' })
+    }
     const updated = await store.updatePaper(id, req.body)
-    if (!updated) return res.status(404).json({ error: 'Publicación no encontrada.' })
     return res.json({ data: updated })
   } catch (err: any) {
     return res.status(500).json({ error: err.message })
@@ -567,8 +612,13 @@ app.put('/api/admin/papers/:id', requireAdmin, async (req: AuthenticatedRequest,
 app.delete('/api/admin/papers/:id', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const id = parseInt(req.params.id, 10)
-    const ok = await store.deletePaper(id)
-    if (!ok) return res.status(404).json({ error: 'Publicación no encontrada.' })
+    if (Number.isNaN(id)) return res.status(400).json({ error: 'ID inválido.' })
+    const existing = await store.getPaperById(id)
+    if (!existing) return res.status(404).json({ error: 'Publicación no encontrada.' })
+    if (!ensureCommissionScope(req.adminUser, existing.commission_slug)) {
+      return res.status(403).json({ error: 'No tienes permiso para eliminar esta publicación.' })
+    }
+    await store.deletePaper(id)
     return res.json({ ok: true })
   } catch (err: any) {
     return res.status(500).json({ error: err.message })
@@ -597,12 +647,18 @@ app.get('/api/admin/enrollments', requireAdmin, async (req: AuthenticatedRequest
 app.patch('/api/admin/enrollments/:id', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const id = parseInt(req.params.id, 10)
+    if (Number.isNaN(id)) return res.status(400).json({ error: 'ID inválido.' })
     const { status } = req.body
     if (!['pending', 'confirmed', 'paid'].includes(status)) {
       return res.status(400).json({ error: 'Estado inválido.' })
     }
+    const existing = await store.getEnrollmentById(id)
+    if (!existing) return res.status(404).json({ error: 'Inscripción no encontrada.' })
+    const course = await store.getCourseById(existing.course_id)
+    if (!ensureCommissionScope(req.adminUser, course?.commission_slug)) {
+      return res.status(403).json({ error: 'No tienes permiso para gestionar esta inscripción.' })
+    }
     const updated = await store.updateEnrollmentStatus(id, status)
-    if (!updated) return res.status(404).json({ error: 'Inscripción no encontrada.' })
     return res.json({ data: updated })
   } catch (err: any) {
     return res.status(500).json({ error: err.message })
@@ -612,8 +668,14 @@ app.patch('/api/admin/enrollments/:id', requireAdmin, async (req: AuthenticatedR
 app.delete('/api/admin/enrollments/:id', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const id = parseInt(req.params.id, 10)
-    const ok = await store.deleteEnrollment(id)
-    if (!ok) return res.status(404).json({ error: 'Inscripción no encontrada.' })
+    if (Number.isNaN(id)) return res.status(400).json({ error: 'ID inválido.' })
+    const existing = await store.getEnrollmentById(id)
+    if (!existing) return res.status(404).json({ error: 'Inscripción no encontrada.' })
+    const course = await store.getCourseById(existing.course_id)
+    if (!ensureCommissionScope(req.adminUser, course?.commission_slug)) {
+      return res.status(403).json({ error: 'No tienes permiso para eliminar esta inscripción.' })
+    }
+    await store.deleteEnrollment(id)
     return res.json({ ok: true })
   } catch (err: any) {
     return res.status(500).json({ error: err.message })
@@ -629,7 +691,12 @@ app.get('/api/admin/newsletter', requireAdmin, async (_req: AuthenticatedRequest
   }
 })
 
-app.listen(PORT, () => {
-  console.log(`[CienciaLink API] Servidor corriendo en puerto ${PORT}`)
-  console.log(`[CienciaLink API] Modo de base de datos: ${store.getMode()}`)
-})
+const bootstrap = async () => {
+  await store.init()
+  app.listen(PORT, () => {
+    console.log(`[CienciaLink API] Servidor corriendo en puerto ${PORT}`)
+    console.log(`[CienciaLink API] Modo de base de datos: ${store.getMode()}`)
+  })
+}
+
+bootstrap()

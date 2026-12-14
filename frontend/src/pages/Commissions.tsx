@@ -37,6 +37,7 @@ import {
   Sparkles,
   PlayCircle,
   BookOpen,
+  type LucideIcon,
 } from 'lucide-react'
 import { Link as RouterLink } from 'react-router-dom'
 import { CommissionService, Commission, CommissionPost } from '../services/commissionService'
@@ -45,7 +46,7 @@ import { ScientificPaperService, ScientificPaper } from '../services/scientificP
 import { CourseService, Course } from '../services/courseService'
 import { RecordedClassService, RecordedClass } from '../services/recordedClassService'
 
-const ICON_MAP: Record<string, any> = {
+const ICON_MAP: Record<string, LucideIcon> = {
   Bot,
   Cpu,
   Wifi,

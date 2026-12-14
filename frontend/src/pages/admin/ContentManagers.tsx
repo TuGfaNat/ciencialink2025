@@ -75,8 +75,8 @@ export const CommissionsManager = ({
       toast({ title: 'Comisión actualizada', status: 'success' })
       setEditing(null)
       await onRefresh()
-    } catch (err: any) {
-      toast({ title: 'Error', description: err.message, status: 'error' })
+    } catch (err: unknown) {
+      toast({ title: 'Error', description: err instanceof Error ? err.message : 'Ocurrió un error.', status: 'error' })
     } finally {
       setSaving(false)
     }
@@ -282,8 +282,8 @@ export const ProjectsManager = ({
       }
       onClose()
       await onRefresh()
-    } catch (err: any) {
-      toast({ title: 'Error', description: err.message, status: 'error' })
+    } catch (err: unknown) {
+      toast({ title: 'Error', description: err instanceof Error ? err.message : 'Ocurrió un error.', status: 'error' })
     } finally {
       setSaving(false)
     }
@@ -291,9 +291,13 @@ export const ProjectsManager = ({
 
   const handleDelete = async (p: Project) => {
     if (!window.confirm(`¿Eliminar el proyecto "${p.title}"?`)) return
-    await AdminService.deleteProject(p.id)
-    toast({ title: 'Proyecto eliminado', status: 'info' })
-    await onRefresh()
+    try {
+      await AdminService.deleteProject(p.id)
+      toast({ title: 'Proyecto eliminado', status: 'info' })
+      await onRefresh()
+    } catch (err: unknown) {
+      toast({ title: 'Error al eliminar', description: err instanceof Error ? err.message : 'No se pudo eliminar.', status: 'error' })
+    }
   }
 
   return (
@@ -456,8 +460,8 @@ export const PapersManager = ({
       }
       onClose()
       await onRefresh()
-    } catch (err: any) {
-      toast({ title: 'Error', description: err.message, status: 'error' })
+    } catch (err: unknown) {
+      toast({ title: 'Error', description: err instanceof Error ? err.message : 'Ocurrió un error.', status: 'error' })
     } finally {
       setSaving(false)
     }
@@ -540,8 +544,17 @@ export const PapersManager = ({
                         variant="ghost"
                         onClick={async () => {
                           if (!window.confirm(`¿Eliminar "${p.title}"?`)) return
-                          await AdminService.deletePaper(p.id)
-                          await onRefresh()
+                          try {
+                            await AdminService.deletePaper(p.id)
+                            toast({ title: 'Publicación eliminada', status: 'info' })
+                            await onRefresh()
+                          } catch (err: unknown) {
+                            toast({
+                              title: 'Error al eliminar',
+                              description: err instanceof Error ? err.message : 'No se pudo eliminar.',
+                              status: 'error',
+                            })
+                          }
                         }}
                       />
                     </Td>
@@ -629,8 +642,8 @@ export const EnrollmentsManager = ({
       await AdminService.updateEnrollmentStatus(id, status)
       toast({ title: 'Estado de inscripción actualizado', status: 'success', duration: 2000 })
       await onRefresh()
-    } catch (err: any) {
-      toast({ title: 'Error', description: err.message, status: 'error' })
+    } catch (err: unknown) {
+      toast({ title: 'Error', description: err instanceof Error ? err.message : 'Ocurrió un error.', status: 'error' })
     }
   }
 
@@ -688,8 +701,17 @@ export const EnrollmentsManager = ({
                         variant="ghost"
                         onClick={async () => {
                           if (!window.confirm('¿Eliminar esta inscripción?')) return
-                          await AdminService.deleteEnrollment(e.id)
-                          await onRefresh()
+                          try {
+                            await AdminService.deleteEnrollment(e.id)
+                            toast({ title: 'Inscripción eliminada', status: 'info' })
+                            await onRefresh()
+                          } catch (err: unknown) {
+                            toast({
+                              title: 'Error al eliminar',
+                              description: err instanceof Error ? err.message : 'No se pudo eliminar.',
+                              status: 'error',
+                            })
+                          }
                         }}
                       />
                     </Td>

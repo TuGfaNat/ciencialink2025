@@ -46,10 +46,10 @@ const AdminLogin = ({ onSuccess }: AdminLoginProps) => {
         duration: 3000,
       })
       onSuccess(res.user)
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast({
         title: 'Error de acceso',
-        description: err.message || 'Credenciales incorrectas.',
+        description: err instanceof Error ? err.message : 'Credenciales incorrectas.',
         status: 'error',
         duration: 4000,
       })

@@ -47,7 +47,7 @@ const theme = extendTheme({
         borderRadius: 'md',
       },
       variants: {
-        solid: (props: any) => {
+        solid: (props: { colorScheme?: string }) => {
           if (props.colorScheme === 'brand') {
             return {
               bg: '#00529C',
